@@ -6,6 +6,8 @@
 //  • everything else (the AI, circles, lectures, anything personal): network-first, then whatever was saved last time
 //  • a page you never opened while online: a friendly /offline page instead of the browser's error
 // The Quran can be saved on purpose from Settings → Offline (see src/lib/offline.ts), which writes into the same cache.
+// (File revision 6: changing this file makes every phone re-fetch the app shell pages fresh. The cache name stays the same on
+//  purpose, so a downloaded Quran is never wiped by an update.)
 const CACHE = 'deen-v5'
 const SHELL = ['/offline', '/dashboard', '/quran', '/prayer', '/dhikr', '/more', '/duas', '/hadith', '/tafsir', '/journey', '/books', '/guides', '/qibla', '/qada', '/journal', '/giving', '/baby-names', '/halal', '/converter', '/icon.svg', '/icon-192.png']
 

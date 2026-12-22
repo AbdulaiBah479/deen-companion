@@ -1,6 +1,8 @@
 // Constants shared by the server (lib/push.ts) and the Prayer page (components/PushReminders.tsx).
 export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const
 export type PrayerKey = (typeof PRAYERS)[number]
+export const prayerTag = (prayer: PrayerKey | 'sunrise', lead = 0) =>
+  `prayer-${prayer}${lead > 0 ? '-early-' + lead : ''}`
 export const LEADS = [0, 5, 10, 15, 30] // minutes before the prayer
 
 // Gentle reminders beyond the five prayers.

@@ -30,6 +30,8 @@ ok('alarms: nothing fires more than 24 hours ahead and nothing is in the past', 
 ok('alarms: at 20:00 (all of today’s prayers done) the next 24 hours still hold every prayer once', upcomingAlarms(T, at(20), on).length === 5)
 ok('alarms: a prayer set to “off” never fires', !upcomingAlarms(T, at(1), { ...on, modes: { ...on.modes, asr: 'off' } }).some((a) => a.prayer === 'asr'))
 const lead = upcomingAlarms(T, at(1), { ...on, lead: 10 })
+ok('foreground alerts match push tags while keeping the early and actual alarms distinct',
+  lead[0].key === 'prayer-fajr-early-10' && lead[1].key === 'prayer-fajr')
 ok('alarms: a 10-minute lead adds a gentle notification 10 minutes before each prayer', lead.filter((a) => a.kind === 'lead').length === 5 && lead.find((a) => a.prayer === 'dhuhr' && a.kind === 'lead')!.delayMs === (at(12, 20) - at(1)) * 1000 && lead.filter((a) => a.kind === 'lead').every((a) => a.mode === 'notify'))
 ok('alarms: a lead alarm that has already passed rolls to tomorrow instead of firing now', upcomingAlarms(T, at(12, 25), { ...on, lead: 10 }).find((a) => a.prayer === 'dhuhr' && a.kind === 'lead')!.delayMs > 20 * 3600_000)
 ok('alarms: sunrise is only included when asked for', !upcomingAlarms(T, at(1), on).some((a) => a.prayer === 'sunrise') && upcomingAlarms(T, at(1), { ...on, sunrise: true }).some((a) => a.prayer === 'sunrise' && a.mode === 'notify'))

@@ -10,6 +10,10 @@ export async function POST(request: NextRequest) {
   if (!limit.ok) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   const body = (await readJsonLimited(request, 2_000)) as { endpoint?: unknown } | null
   if (!body || typeof body.endpoint !== 'string' || !allowedEndpoint(body.endpoint)) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
-  await deleteReminder(body.endpoint).catch(() => {})
+  try {
+    await deleteReminder(body.endpoint)
+  } catch {
+    return NextResponse.json({ error: 'Could not remove the reminder. Please retry.' }, { status: 503 })
+  }
   return NextResponse.json({ ok: true })
 }

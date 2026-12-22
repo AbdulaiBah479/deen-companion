@@ -1,5 +1,5 @@
 // Tests the cross-device sync merge rules (pure logic).  Run: npm run test:sync
-import { isSyncKey, planSync, snapshotLocal } from '../src/lib/sync-core.ts'
+import { switchProfile, OWNER, isSyncKey, planSync, snapshotLocal } from '../src/lib/sync-core.ts'
 
 let fails = 0
 const ok = (name: string, cond: boolean, info = '') => {
@@ -9,6 +9,7 @@ const ok = (name: string, cond: boolean, info = '') => {
 const keys = (rows: { key: string }[]) => rows.map((r) => r.key).sort().join(',')
 
 ok('syncs app keys', isSyncKey('deen:bookmarks'))
+ok('a second device cannot inherit push consent or automatic location', !isSyncKey('deen:push') && !isSyncKey('deen:place-auto'))
 ok('does not sync internal timestamps', !isSyncKey('deen:_ts'))
 ok('does not sync device-specific notify/coords/place', !isSyncKey('deen:notify') && !isSyncKey('deen:coords') && !isSyncKey('deen:place'))
 ok('ignores non-app keys', !isSyncKey('other:thing') && !isSyncKey('theme'))
@@ -66,6 +67,29 @@ const fake = { get length() { return store.size }, key: (i: number) => [...store
 const snap = snapshotLocal(fake, { 'deen:x': 77 })
 ok('snapshot includes valid app keys with timestamps', snap['deen:x']?.ts === 77 && snap['deen:y']?.ts === 0)
 ok('snapshot skips invalid JSON, foreign and internal keys', !('deen:bad' in snap) && !('other' in snap) && !('deen:_ts' in snap))
+
+const profiles = { ...fake, get length() { return store.size },
+  setItem: (k: string, v: string) => { store.set(k, v) },
+  removeItem: (k: string) => { store.delete(k) } }
+store.set('deen:coords', 'device')
+switchProfile(profiles, 'a')
+ok('first login isolates unattributed data', !store.has('deen:x') && !store.has('deen:_ts'))
+store.set('deen:journal', 'private')
+store.set('deen:_ts', 'times')
+switchProfile(profiles, 'guest')
+ok('logout restores guest and hides private data', store.has('deen:x') && !store.has('deen:journal'))
+switchProfile(profiles, 'b')
+ok('other account inherits no progress', !store.has('deen:journal') && !store.has('deen:_ts') && !Object.keys(snapshotLocal(profiles, {})).length)
+switchProfile(profiles, 'a')
+ok('offline data restored with timestamps', store.get('deen:journal') === 'private' && store.get('deen:_ts') === 'times' && store.get('deen:coords') === 'device')
+let failed = false
+try {
+  switchProfile({ ...profiles, setItem(k, v) {
+    if (k === OWNER) throw new Error('quota')
+    store.set(k, v)
+  } }, 'guest')
+} catch { failed = true }
+ok('failed switch rolls back', failed && store.get(OWNER) === 'a' && store.get('deen:journal') === 'private' && !store.has('deen:x'))
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED')
 process.exit(fails ? 1 : 0)

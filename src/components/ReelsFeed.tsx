@@ -457,9 +457,9 @@ export default function ReelsFeed() {
                 <button onClick={() => toggleSave(it)} aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} className="flex flex-col items-center text-xs">
                   <span className="w-11 h-11 rounded-full bg-black/35 flex items-center justify-center text-2xl">{isSaved ? '★' : '☆'}</span>
                 </button>
-                <button onClick={() => setCommentsFor(it)} aria-label={`Comments (${comments[it.id]?.length ?? 0})`} className="flex flex-col items-center text-xs gap-0.5">
-                  <span className="w-11 h-11 rounded-full bg-black/35 flex items-center justify-center text-xl">💬</span>
-                  <span>{comments[it.id]?.length ?? 0}</span>
+                <button onClick={() => setCommentsFor(it)} data-testid="reel-comments" className="flex flex-col items-center text-xs gap-0.5">
+                  <span aria-hidden="true" className="w-11 h-11 rounded-full bg-black/35 flex items-center justify-center text-xl">💬</span>
+                  <span><span className="sr-only">Comments </span>{comments[it.id]?.length ?? 0}</span>
                 </button>
                 <button onClick={() => setCard(cardFor(it))} aria-label="Share as image" className="flex flex-col items-center text-xs">
                   <span className="w-11 h-11 rounded-full bg-black/35 flex items-center justify-center text-xl">🖼</span>

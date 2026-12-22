@@ -13,7 +13,7 @@ const SHELL = ['/offline', '/dashboard', '/quran', '/prayer', '/dhikr', '/more',
 
 // Never keep these on a device: the owner's control room, the scheduler, reports, reminder sign-ups, accounts and AI questions.
 // (They can contain account e-mails or personal text, and a saved copy would outlive signing out.)
-const PRIVATE = (path) => /^\/(api\/(admin|cron|push|report|ai|where)|admin)(\/|$)/.test(path)
+const PRIVATE = (path) => /^\/(api\/(admin|cron|push|report|ai|where|account)|admin|login|signup|auth)(\/|$)/.test(path)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -59,8 +59,6 @@ async function savedAudio(req) {
 
 // Public, same-for-everyone data that changes rarely: safe to show from the saved copy while a fresh one is fetched.
 const PUBLIC_DATA = (path) => /^\/api\/(quran|names|duas|hadith|tafsir|learn)(\/|$)/.test(path)
-// Pages that must always come fresh: signing in, signing up and the owner's area.
-const FRESH_PAGE = (path) => /^\/(login|signup|admin|auth)(\/|$)/.test(path)
 // Next.js asks for the data of a page (not the page itself) with an RSC header or an _rsc parameter: keep those live.
 const isRsc = (req, url) => req.headers.get('RSC') === '1' || url.searchParams.has('_rsc')
 
@@ -70,7 +68,7 @@ function staleWhileRevalidate(event, req) {
       const hit = await cache.match(req)
       const refresh = fetch(req)
         .then((res) => {
-          if (res.ok) cache.put(req, res.clone())
+          if (res.ok) event.waitUntil(cache.put(req, res.clone()).catch(() => {}))
           return res
         })
         .catch(() => null)
@@ -93,7 +91,7 @@ function networkThenSaved(event, req) {
     caches.open(CACHE).then(async (cache) => {
       const fetching = fetch(req)
         .then((res) => {
-          if (res.ok) cache.put(req, res.clone())
+          if (res.ok) event.waitUntil(cache.put(req, res.clone()).catch(() => {}))
           return res
         })
         .catch(() => null)
@@ -104,7 +102,7 @@ function networkThenSaved(event, req) {
         event.waitUntil(fetching)
         return hit
       }
-      return winner || hit
+      return !winner || winner.status >= 500 ? hit : winner
     })
   )
 }
@@ -131,7 +129,7 @@ self.addEventListener('fetch', (event) => {
           fetch(req).then((res) => {
             if (res.ok) {
               const copy = res.clone()
-              caches.open(CACHE).then((c) => c.put(req, copy))
+              event.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}))
             }
             return res
           })
@@ -141,7 +139,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (!isRsc(req, url)) {
-    if (req.mode === 'navigate' && !FRESH_PAGE(url.pathname)) return networkThenSaved(event, req)
+    if (req.mode === 'navigate') return networkThenSaved(event, req)
     if (PUBLIC_DATA(url.pathname)) return staleWhileRevalidate(event, req)
   }
 
@@ -150,7 +148,7 @@ self.addEventListener('fetch', (event) => {
       .then((res) => {
         if (res.ok) {
           const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(req, copy))
+          event.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}))
         }
         return res
       })
@@ -174,16 +172,19 @@ self.addEventListener('push', (event) => {
   } catch {
     if (event.data) m.body = event.data.text()
   }
-  event.waitUntil(
-    self.registration.showNotification(m.title, {
+  event.waitUntil((async () => {
+    // An in-app alarm may have just notified the same phone. Update it quietly.
+    const visible = await self.registration.getNotifications({ tag: m.tag }).catch(() => [])
+    const recent = visible.some(n => n.tag === m.tag && Date.now() - n.timestamp < 15 * 60_000)
+    await self.registration.showNotification(m.title, {
       body: m.body,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: m.tag, // a newer reminder replaces an older one for the same prayer
-      renotify: true,
+      renotify: !recent,
       data: { url: m.url },
     })
-  )
+  })())
 })
 
 self.addEventListener('notificationclick', (event) => {

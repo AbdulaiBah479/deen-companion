@@ -3,6 +3,8 @@ import { BOOKS, READING_LIST, bookById, searchLinks } from '../src/lib/books.ts'
 import { isArabicText, normalize, rank, tokens } from '../src/lib/books-ask.ts'
 import { decodeEntities, gutenbergBody, paginate, toParagraphs, wikisourceParagraphs } from '../src/lib/books-text.ts'
 
+import { publicGet } from '../src/lib/public-get.ts'
+
 let fails = 0
 const ok = (name: string, cond: boolean, info = '') => {
   console.log((cond ? 'PASS ' : 'FAIL ') + name + (info ? '  ' + info : ''))
@@ -52,5 +54,21 @@ ok('ask: stop words are dropped and the article “al-” is stripped', !tokens(
 ok('ask: language detection tells Arabic from English', isArabicText('ما هو الصبر') && !isArabicText('what is patience') && !isArabicText(''))
 ok('ask: a huge or empty input cannot break the ranking', rank([], 'x y z').length === 0 && rank(eng, '').length === 0 && rank(Array(5000).fill('word '.repeat(50)), 'word').length === 5)
 
+const originalFetch = globalThis.fetch
+try {
+  for (const status of [0, 502, 429, 404, 503]) {
+    let calls = 0
+    globalThis.fetch = async () => {
+      if (++calls > 1) return new Response('ok')
+      if (!status) throw new TypeError('network unavailable')
+      return new Response(null, { status, headers: status === 503 ? { 'Retry-After': '60' } : {} })
+    }
+    const result = await publicGet('https://example.invalid/', {}, 500)
+    const retry = status === 0 || status === 502
+    ok(`public GET handles ${status || 'network failure'}`, calls === (retry ? 2 : 1) && result.status === (retry ? 200 : status))
+  }
+} finally {
+  globalThis.fetch = originalFetch
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)

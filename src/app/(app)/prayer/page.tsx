@@ -55,11 +55,14 @@ export default function PrayerPage() {
   const [today, setToday] = useState('')
   const [nowSec, setNowSec] = useState<number | null>(null)
 
+  const latestLoad = useRef(0)
   const load = useCallback(async (p: Place, m: number) => {
+    const request = ++latestLoad.current
     setLoading(true)
     setError('')
     try {
       const t = await loadPrayerTimes(p, m)
+      if (request !== latestLoad.current) return
       if (!t) throw new Error('No times')
       setTimes(t)
       // First time for this city: keep its position and time zone so the next visit is instant and works offline.
@@ -68,14 +71,15 @@ export default function PrayerPage() {
         if (cur?.kind === 'city' && cur.city === p.city && cur.country === p.country) setPlace({ ...cur, geo: t.geo })
       }
     } catch {
+      if (request !== latestLoad.current) return
       setTimes(null)
       setError('Could not find prayer times for that place.')
     } finally {
-      setLoading(false)
+      if (request === latestLoad.current) setLoading(false)
     }
   }, [setPlace])
 
-  // Initial load once saved settings are read.
+  // Refresh when location detection or another tab changes the saved place or method.
   useEffect(() => {
     if (!placeReady) return
     const now = new Date()
@@ -89,15 +93,13 @@ export default function PrayerPage() {
       setCountry('')
     }
     load(place, method)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placeReady])
+  }, [placeReady, place, method, load])
 
   function submitCity(e: React.FormEvent) {
     e.preventDefault()
     const p: Place = { kind: 'city', city: city.trim(), country: country.trim() }
     setPlace(p)
     setAuto(false) // your own choice: never overwritten by automatic location
-    load(p, method)
   }
 
   async function locateMe() {
@@ -108,7 +110,6 @@ export default function PrayerPage() {
       const p: Place = { kind: 'coords', lat: c.lat, lng: c.lng, label: 'Your location' }
       setPlace(p)
       setAuto(true)
-      load(p, method)
       // The city name is a nicety: it fills in when the lookup returns and never delays the prayer times.
       placeInfo(c).then(({ name: label, cc }) => {
         const cur = readSaved<Place>('deen:place')
@@ -118,7 +119,6 @@ export default function PrayerPage() {
           if (cc && !readSaved<boolean>('deen:method-chosen')) {
             const m = methodForCountry(cc)
             setMethod(m)
-            load({ ...cur, label }, m)
           }
         }
       })
@@ -131,7 +131,6 @@ export default function PrayerPage() {
   function changeMethod(m: number) {
     setMethod(m)
     setMethodChosen(true) // from now on the app never overrides your choice
-    load(place, m)
   }
 
   const done = log[today] ?? {}

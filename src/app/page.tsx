@@ -172,12 +172,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="bg-gray-900 text-gray-500 px-6 py-10 text-center">
+      <footer className="bg-gray-900 text-gray-300 px-6 py-10 text-center">
         <div className="text-lg font-black text-[#E6C86A] mb-2">☪ Deen Companion</div>
         <p className="text-sm mb-2">
           Helping Muslims worldwide strengthen their connection with Allah.
         </p>
-        <p className="text-xs opacity-50">
+        <p className="text-xs text-gray-300">
           © 2026 Abdulai Bah. All rights reserved. Deen Companion is proprietary software. Free for all Muslims · No ads · No data selling
         </p>
       </footer>

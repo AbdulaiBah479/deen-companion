@@ -37,9 +37,8 @@ Everything below uses free tiers. Allow about two hours the first time.
 ## Prayer reminders when the app is closed (optional)
 1. Create the free Upstash Redis (step 3) — reminders are stored there.
 2. Run `npm run vapid` and put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and `CRON_SECRET` in Vercel's environment variables.
-3. In the GitHub repo add two **secrets**: `APP_URL` (your site address) and `CRON_SECRET` (same value). The workflow
-   `.github/workflows/prayer-reminders.yml` then calls the app every 5 minutes. GitHub can be a few minutes late; a free cron service
-   (cron-job.org, 1-minute) calling `POST $APP_URL/api/push/dispatch` with `Authorization: Bearer <CRON_SECRET>` is more precise.
+3. Configure a primary scheduler to call `POST $APP_URL/api/push/dispatch` every five minutes with `Authorization: Bearer <CRON_SECRET>`. A one-minute interval gives more opportunities to retry temporary failures within the six-minute dispatch window. Keep the secret in the scheduler's private settings.
+   For an hourly backup, add `APP_URL` and `CRON_SECRET` to GitHub Actions secrets. The workflow in `.github/workflows/prayer-reminders.yml` runs at minute 11 of each hour. An hourly run alone misses prayers outside its dispatch window.
 4. Open the Prayer page on your phone, switch on "Remind me even when the app is closed" and press "Send a test reminder".
 On iPhone this needs iOS 16.4+ and the app added to the Home Screen. Reminders are timely to within a few minutes, not to the second.
 

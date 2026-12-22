@@ -99,9 +99,14 @@ Free-tier limits and model names change often; every model name can be overridde
 ## Tests
 
 ```bash
-npm test             # 8 unit suites: Qibla/SRS, search + verse matcher, sync rules, AI resilience, learning content,
-                     # recitation tracker, calendar/goals/habits, Hajj/Umrah/Seerah references
+npm run typecheck    # generate Next.js route types, then check TypeScript
+npm test             # download missing datasets, then run the unit suites
 npm run build && npm run test:full   # starts a fresh server + fake AI, runs the HTTP and headless-Edge browser suites
+npm run test:full -- --browser-only  # rerun browser checks against the existing production build
+npm run test:full -- --pages         # audit mobile accessibility and layout across all page templates
+npm run test:full -- --mobile        # WebKit, Firefox and Edge layout and navigation checks
+npm run test:full -- --touch         # iPhone and Pixel profiles with touch and offline checks
+npm run test:full -- --reminders     # settings recovery, time zone changes and simulated closed-tab delivery
 ```
 
 `test:full` uses ports 3100 and 4010, so it never disturbs a dev server. It needs Microsoft Edge (for the browser suite).

@@ -37,9 +37,10 @@ export default function PassageCard({ title, note, surah, from, to, loops = 1, f
         <button
           onClick={() => (playingThis && audio.playing ? audio.toggle() : audio.playRange(surah, from, to, loops))}
           className="px-3 py-2 rounded-lg bg-[#0F766E] text-white text-sm font-semibold"
-          aria-label={`Listen to ${title}${loops > 1 ? `, ${loops} times` : ''}`}
         >
-          {playingThis && audio.playing ? '⏸ Pause' : `▶ Listen${loops > 1 ? ` · ${loops} times` : ''}`}
+          <span aria-hidden="true">{playingThis && audio.playing ? '⏸' : '▶'}</span>{' '}
+          {playingThis && audio.playing ? 'Pause' : `Listen${loops > 1 ? ` · ${loops} times` : ''}`}
+          <span className="sr-only"> {title}</span>
         </button>
         {loops > 1 && <span className="text-xs text-gray-500">as the Sunnah gives it</span>}
       </div>

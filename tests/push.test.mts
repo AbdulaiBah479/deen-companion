@@ -23,6 +23,7 @@ ok('valid settings are accepted, trimmed and de-duplicated', !!r && r.prayers.jo
 ok('position is cut to 3 decimals (~100 m)', r.lat === 21.423 && r.lng === 39.826, `${r.lat},${r.lng}`)
 ok('an unknown lead time falls back to "at prayer time"', parseReminder({ ...good, leadMin: 7 })!.leadMin === 0)
 const bad = (patch: object) => parseReminder({ ...good, ...patch }) === null
+ok('reject calculation methods the reminder server cannot run', bad({ method: 7 }))
 ok('refused: bad endpoint, keys, position, method, time zone, no prayers', bad({ subscription: { ...good.subscription, endpoint: 'https://evil.example/x' } }) && bad({ subscription: { endpoint: good.subscription.endpoint, keys: { p256dh: '<script>', auth: 'x' } } }) && bad({ lat: 200 }) && bad({ lng: NaN }) && bad({ method: 99 }) && bad({ method: 2.5 }) && bad({ tz: 'Mars/Phobos' }) && bad({ prayers: [] }) && bad({ prayers: ['bogus'] }))
 ok('refused: not an object at all', [null, undefined, 'x', 5, []].every((b) => parseReminder(b) === null))
 ok('time zone check', validTimeZone('Europe/London') && validTimeZone('UTC') && !validTimeZone('Nope/Zone') && !validTimeZone(5) && !validTimeZone('x'.repeat(100)))
@@ -34,6 +35,12 @@ const noon = new Date(Date.UTC(2026, 2, 20, 9, 0))
 const t = computeTimes(21.4225, 39.8262, 4, noon, 'Asia/Riyadh')!
 const [dh, dm] = t.dhuhr.split(':').map(Number)
 const dhuhrAt = Date.UTC(2026, 2, 20, dh - 3, dm) // Riyadh is UTC+3
+const delayed = dueNow(mk({ leadMin: 5 }), new Date(dhuhrAt - 60_000), 6)[0]
+ok('a delayed reminder uses the remaining time', delayed?.remaining === 1 && messageFor(delayed.prayer, delayed.time, delayed.remaining).title === 'Dhuhr in 1 minute')
+const nearMidnight = { lat: 50, lng: 0, tz: 'UTC', method: 3, leadMin: 5, prayers: ['fajr' as const] }
+const before = dueNow(nearMidnight, new Date('2026-06-20T23:57:00Z'), 6)[0]
+const after = dueNow(nearMidnight, new Date('2026-06-21T00:00:00Z'), 6)[0]
+ok('runs either side of midnight use one prayer date', before?.day === '2026-06-21' && after?.day === before.day && after.remaining === 2)
 const due = (ms: number, extra = {}) => dueNow(mk(extra), new Date(ms), 6).map((d) => d.prayer).join()
 ok('at the minute a prayer arrives it is due', due(dhuhrAt) === 'dhuhr', due(dhuhrAt))
 ok('still due for the rest of the 6-minute window (so a late scheduler run still catches it)', due(dhuhrAt + 5 * 60_000) === 'dhuhr')
@@ -61,6 +68,7 @@ ok('an unsupported method never sends (rather than guessing)', dueNow(mk({ metho
 // ───────── message and day key ─────────
 const m0 = messageFor('maghrib', '18:32', 0)
 const m10 = messageFor('fajr', '04:10', 10)
+ok('a delayed early reminder still replaces the corresponding local alert', messageFor('fajr', '04:10', 7, 10).tag === 'prayer-fajr-early-10')
 ok('message: name, Arabic, time, where to open', m0.title === 'Maghrib — time to pray' && m0.body.includes('المغرب') && m0.body.includes('18:32') && m0.url === '/prayer' && m0.tag === 'prayer-maghrib')
 ok('message: early reminder says how early', m10.title === 'Fajr in 10 minutes')
 ok('the "day" is the place’s own day (once-a-day marker)', dayIn('Asia/Jakarta', new Date(Date.UTC(2026, 2, 20, 23, 30))) === '2026-03-21' && dayIn('Europe/London', new Date(Date.UTC(2026, 2, 20, 23, 30))) === '2026-03-20')

@@ -1,6 +1,6 @@
 // Prayer alarms: which sound, which prayers, how early, and when each alarm should fire. The timing rules are pure functions so they
 // can be tested without a browser (tests/adhan.test.mts).
-import { PRAYERS, type PrayerKey } from './push-shared'
+import { PRAYERS, prayerTag, type PrayerKey } from './push-shared'
 
 export type AdhanVoice = { id: string; name: string; file: string; credit: string; licence: string; source: string }
 
@@ -94,7 +94,7 @@ export function upcomingAlarms(times: DayTimes, nowSeconds: number, s: AlarmSett
     for (const dayShift of [0, 86400]) {
       const delay = atSeconds + dayShift - nowSeconds
       if (delay > 0 && delay <= 86400) {
-        out.push({ key: `${prayer}-${kind}-${dayShift ? 'next' : 'today'}`, prayer, kind, mode, delayMs: delay * 1000, leadMin })
+        out.push({ key: prayerTag(prayer, leadMin), prayer, kind, mode, delayMs: delay * 1000, leadMin })
         return // only the nearest occurrence in the next 24 hours
       }
     }

@@ -17,7 +17,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <InstallBanner />
         {children}
       </main>
-      <LocationPrompt />
+      <Suspense fallback={null}>
+        <LocationPrompt />
+      </Suspense>
       <PushTick />
       <Suspense fallback={null}>
         <MiniPlayer />

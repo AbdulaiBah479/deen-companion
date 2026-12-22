@@ -2,7 +2,7 @@
 // Everything is loaded lazily and cached in memory for the life of the server process.
 
 import 'server-only'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { BM25 } from './bm25'
 import { VerseMatcher } from './match'
@@ -98,6 +98,23 @@ const HADITH_BOOKS = [
   { id: 'bukhari', name: 'Sahih al-Bukhari' },
   { id: 'muslim', name: 'Sahih Muslim' },
 ] as const
+
+// A partial download can leave Arabic text present while search or lessons are unavailable.
+const requiredFiles = [
+  'quran/arabic.json', 'quran/surahs.json', 'quran/meta.json', 'learn/words.json',
+  ...SUPPORTED_LANGS.map(lang => `quran/tr-${lang}.json`),
+  ...HADITH_BOOKS.map(book => `hadith/${book.id}.json`),
+]
+export function bundledDataReady(root = DATA) {
+  try {
+    return requiredFiles.every(file => {
+      const info = statSync(path.join(root, file))
+      return info.isFile() && info.size > 2
+    })
+  } catch {
+    return false
+  }
+}
 let hadithIndex: { book: (typeof HADITH_BOOKS)[number]; row: HadithRow }[] | null = null
 let hadithBm25: BM25 | null = null
 

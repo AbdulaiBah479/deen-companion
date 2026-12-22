@@ -3,6 +3,10 @@
 import { bearerMatches, cronSecrets } from '../src/lib/cron-auth.ts'
 import { allGood, diagnose, type Facts } from '../src/lib/push-check.ts'
 import { MIN_GAP_MIN, runAutopilotIfDue } from '../src/lib/autopilot.ts'
+import { bundledDataReady } from '../src/lib/data.ts'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 let fails = 0
 const ok = (name: string, cond: boolean, info = '') => {
@@ -50,6 +54,15 @@ ok('secrets are passed to workflow steps as environment variables, never pasted 
 
 // ── health-check piggyback ──
 ok('health checks are not started when there is no shared store (nothing to take a turn with)', await runAutopilotIfDue() === 'unavailable' && MIN_GAP_MIN >= 5 && MIN_GAP_MIN <= 10)
+ok('health: the local dataset is complete', bundledDataReady())
+const partial = mkdtempSync(join(tmpdir(), 'deen-data-'))
+try {
+  mkdirSync(join(partial, 'quran'))
+  writeFileSync(join(partial, 'quran', 'arabic.json'), '[1]')
+  ok('health: Arabic alone cannot pass a release check', !bundledDataReady(partial))
+} finally {
+  rmSync(partial, { recursive: true })
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)

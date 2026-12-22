@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EXTRAS, LEADS, PRAYERS, type ExtraKey, type PrayerKey } from '@/lib/push-shared'
 import { PRAYER_NAMES } from '@/lib/prayer'
 import { useStored } from '@/lib/storage'
-import type { Place } from '@/lib/use-prayer-times'
+import { DEFAULT_PLACE, type Place } from '@/lib/use-prayer-times'
 
 type Saved = { on: boolean; lead: number; prayers: PrayerKey[]; extras?: ExtraKey[] }
 const DEFAULT: Saved = { on: false, lead: 0, prayers: [...PRAYERS], extras: [] }
@@ -20,6 +20,7 @@ function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
 
 // Where the reminders should be calculated for: the shared position (device time zone) or a saved city (its own time zone).
 function whereOf(place: Place): { lat: number; lng: number; tz: string } | null {
+  if (place === DEFAULT_PLACE) return null
   if (place.kind === 'coords') return { lat: place.lat, lng: place.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }
   return place.geo ?? null
 }
@@ -32,6 +33,7 @@ export default function PushReminders({ place, method }: { place: Place; method:
   const [msg, setMsg] = useState('')
   const [supported, setSupported] = useState<boolean | null>(null)
   const lastSent = useRef('')
+  const disabling = useRef(false)
 
   useEffect(() => {
     setSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)
@@ -43,7 +45,7 @@ export default function PushReminders({ place, method }: { place: Place; method:
 
   const post = useCallback(
     async (path: string, body: unknown) => {
-      const r = await fetch(`/api/push/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const r = await fetch(`/api/push/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) })
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Request failed')
     },
     []
@@ -58,32 +60,47 @@ export default function PushReminders({ place, method }: { place: Place; method:
     [place, method, post]
   )
 
-  // Keep the server in step when you change city, method, lead time or the prayers you want.
+  // Serialize updates so that a slow response cannot restore the previous city or prayer choices.
+  const pending = useRef(Promise.resolve())
+  const [syncError, setSyncError] = useState('')
+  const zone = whereOf(place)?.tz
   useEffect(() => {
     if (!ready || !saved.on || !status?.configured || !supported) return
-    const key = JSON.stringify([place, method, saved.lead, saved.prayers, saved.extras ?? []])
-    if (key === lastSent.current) return
-    lastSent.current = key
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => (sub ? sync(sub, saved) : undefined))
-      .catch(() => {})
-  }, [ready, saved, place, method, status, supported, sync])
-
-  // The notification checkup's "Fix it": sign this device up with the server again.
-  useEffect(() => {
-    const again = () => {
-      lastSent.current = ''
-      navigator.serviceWorker?.ready
-        .then((reg) => reg.pushManager.getSubscription())
-        .then((sub) => (sub ? sync(sub, saved) : undefined))
-        .catch(() => {})
+    let active = true
+    const update = (force = false) => {
+      const key = JSON.stringify([place, method, saved, whereOf(place)?.tz])
+      pending.current = pending.current.then(async () => {
+        if (!active || disabling.current || (!force && key === lastSent.current)) return
+        const reg = await navigator.serviceWorker.ready
+        const sub = await reg.pushManager.getSubscription()
+        if (!active || disabling.current) return
+        if (!sub) throw new Error('This browser has no active subscription. Switch reminders off and on again.')
+        await sync(sub, saved)
+        lastSent.current = key
+        if (active) setSyncError('')
+      }).catch((e) => {
+        lastSent.current = ''
+        if (active) setSyncError(e instanceof Error ? e.message : 'Unable to save.')
+      })
     }
-    window.addEventListener('deen:push-resync', again)
-    return () => window.removeEventListener('deen:push-resync', again)
-  }, [saved, sync])
+    const retry = () => update(true)
+    const resume = () => { if (!document.hidden) update() }
+    update()
+    window.addEventListener('online', resume)
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('deen:push-resync', retry)
+    return () => {
+      active = false
+      window.removeEventListener('online', resume)
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('deen:push-resync', retry)
+    }
+  }, [ready, saved, place, method, zone, status, supported, sync])
 
-  if (!status?.configured || supported === null) return null
+  if (!status || supported === null) return null
+  if (!status.configured) return (
+    <p className="text-sm text-gray-600 mb-3" role="status">Background reminders are unavailable right now. Keep Deen open for in-app prayer alarms.</p>
+  )
   if (!supported) {
     return <p className="text-xs text-gray-500 mb-3">This browser can’t send reminders when the app is closed. (On iPhone, add Deen Companion to your Home Screen first.)</p>
   }
@@ -99,6 +116,8 @@ export default function PushReminders({ place, method }: { place: Place; method:
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(status!.publicKey!) }))
       const next = { ...saved, on: true }
       await sync(sub, next)
+      lastSent.current = JSON.stringify([place, method, next, whereOf(place)?.tz])
+      setSyncError('')
       setSaved(next)
       setMsg('Reminders are on. You will be notified even when the app is closed.')
     } catch (e) {
@@ -111,16 +130,24 @@ export default function PushReminders({ place, method }: { place: Place; method:
   async function disable() {
     setBusy(true)
     setMsg('')
+    disabling.current = true
+    setSyncError('')
     try {
+      await pending.current
       const reg = await navigator.serviceWorker.ready
       const sub = await reg.pushManager.getSubscription()
       if (sub) {
-        await post('unsubscribe', { endpoint: sub.endpoint }).catch(() => {})
+        await post('unsubscribe', { endpoint: sub.endpoint })
         await sub.unsubscribe()
       }
+      lastSent.current = ''
+      setSyncError('')
       setSaved({ ...saved, on: false })
       setMsg('Reminders are off.')
+    } catch {
+      setMsg('Could not switch reminders off. Please try again.')
     } finally {
+      disabling.current = false
       setBusy(false)
     }
   }
@@ -159,10 +186,10 @@ export default function PushReminders({ place, method }: { place: Place; method:
       </label>
       {saved.on && status.schedulerOk === false && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2" role="status" data-testid="scheduler-warning">
-          Reminders from the server are not running right now, so they may not arrive while the app is closed. Keep the app open for the adhan, and the owner has been alerted.
+          Reminders from the server are not running right now, so they may not arrive while the app is closed. Keep the app open for the adhan.
         </p>
       )}
-      <p className="text-xs text-gray-500 mt-1">Sent to this device as a notification. Needs your location (so the times are right) and notification permission.</p>
+      <p className="text-xs text-gray-500 mt-1">Background reminders use your device?s notification sound. Keep Deen open for the full adhan. After travelling, open Prayer and check your location and time zone.</p>
       {saved.on && (
         <div className="mt-3 space-y-2 text-sm">
           <div className="flex flex-wrap gap-3">
@@ -199,7 +226,13 @@ export default function PushReminders({ place, method }: { place: Place; method:
           </button>
         </div>
       )}
-      {msg && (
+      {saved.on && syncError && (
+        <div role="alert" className="text-sm mt-2">
+          Reminder changes were not saved on the server. {syncError}
+          <button className="ml-2 underline" onClick={() => window.dispatchEvent(new Event('deen:push-resync'))}>Retry</button>
+        </div>
+      )}
+      {msg && !syncError && (
         <p className="text-xs mt-2 text-[#0F766E]" role="status">
           {msg}
         </p>

@@ -7,7 +7,7 @@ const engines = [['webkit (Safari engine, iPhone 14)', webkit, devices['iPhone 1
 let bad = 0
 for (const [label, engine, device] of engines) {
   let browser
-  try { browser = await engine.launch() } catch (e) { console.log('SKIP', label, String(e.message).split('\n')[0]); continue }
+  try { browser = await engine.launch() } catch (e) { bad++; console.log('FAIL', label, String(e.message).split('\n')[0]); continue }
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' })
   await ctx.addInitScript(() => { try { localStorage.setItem('deen:loc-dismissed', 'true') } catch {} })
   const page = await ctx.newPage()

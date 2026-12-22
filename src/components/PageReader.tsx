@@ -135,7 +135,7 @@ export default function PageReader({ page }: { page: number }) {
 
       <div className="flex items-center justify-between mb-3 gap-2">
         <button onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page" className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm disabled:opacity-40">
-          ← Prev
+          <span aria-hidden="true">←</span> Previous
         </button>
         <form
           onSubmit={(e) => {

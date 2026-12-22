@@ -140,6 +140,10 @@ http
       req.on('end', () => {
         pushes.push({ path: req.url, auth: String(req.headers.authorization || ''), ttl: String(req.headers.ttl || ''), enc: String(req.headers['content-encoding'] || ''), bytes })
         if (req.url.endsWith('-gone')) { res.writeHead(410); return res.end('gone') }
+        if (req.url.endsWith('-retry') && pushes.filter(p => p.path === req.url).length === 1) {
+          res.writeHead(503)
+          return res.end('try again')
+        }
         res.writeHead(201); res.end()
       })
       return

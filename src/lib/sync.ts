@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CHANGED_EVENT, PULLED_EVENT, TS_KEY, readTimestamps } from './storage'
-import { isSyncKey, planSync, snapshotLocal, type RemoteRow } from './sync-core'
+import { OWNER, switchProfile, isSyncKey, planSync, snapshotLocal, type RemoteRow } from './sync-core'
 
 export type SyncState = 'off' | 'signed-out' | 'syncing' | 'synced' | 'error'
 export type SyncStatus = { state: SyncState; email?: string; lastSync?: number; message?: string }
@@ -18,7 +18,7 @@ function setStatus(next: SyncStatus) {
   listeners.forEach((l) => l(status))
 }
 export function useSyncStatus(): SyncStatus {
-  const [s, setS] = useState<SyncStatus>(status)
+  const [s, setS] = useState<SyncStatus>({ state: 'off' })
   useEffect(() => {
     listeners.add(setS)
     setS(status)
@@ -32,8 +32,8 @@ export function useSyncStatus(): SyncStatus {
 export const supabaseConfigured = () =>
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-async function fetchRemote(sb: SupabaseClient): Promise<RemoteRow[]> {
-  const { data, error } = await sb.from('user_data').select('key,value,updated_at')
+async function fetchRemote(sb: SupabaseClient, userId: string): Promise<RemoteRow[]> {
+  const { data, error } = await sb.from('user_data').select('key,value,updated_at').eq('user_id', userId)
   if (error) throw error
   return (data ?? []).map((r: { key: string; value: unknown; updated_at: string }) => ({
     key: r.key,
@@ -51,8 +51,9 @@ async function pushRemote(sb: SupabaseClient, userId: string, rows: RemoteRow[])
   if (error) throw error
 }
 
-async function fullSync(sb: SupabaseClient, userId: string) {
-  const remote = await fetchRemote(sb)
+async function fullSync(sb: SupabaseClient, userId: string, current: () => boolean) {
+  const remote = await fetchRemote(sb, userId)
+  if (!current()) return
   const ts = readTimestamps()
   const plan = planSync(snapshotLocal(localStorage, ts), remote)
 
@@ -80,19 +81,30 @@ export function startSync() {
   let timer: number | undefined
   const dirty = new Set<string>()
 
+  let generation = 0
+  function guard(id: string) {
+    const version = generation
+    return () => version === generation && localStorage.getItem(OWNER) === id
+  }
+
   const run = async () => {
     if (!userId) return
+    const current = guard(userId)
+    if (!current()) return
     setStatus({ ...status, state: 'syncing' })
     try {
-      await fullSync(sb, userId)
-      setStatus({ state: 'synced', email: status.email, lastSync: Date.now() })
+      await fullSync(sb, userId, current)
+      if (current()) setStatus({ state: 'synced', email: status.email, lastSync: Date.now() })
     } catch (e) {
+      if (!current()) return
       setStatus({ state: 'error', email: status.email, message: e instanceof Error ? e.message : 'Sync failed' })
     }
   }
 
   const flush = async () => {
     if (!userId || !dirty.size) return
+    const current = guard(userId)
+    if (!current()) return
     const keys = [...dirty]
     dirty.clear()
     try {
@@ -104,8 +116,9 @@ export function startSync() {
         rows.push({ key, value: JSON.parse(raw), updatedAt: ts[key] ?? Date.now() })
       }
       await pushRemote(sb, userId, rows)
-      setStatus({ state: 'synced', email: status.email, lastSync: Date.now() })
+      if (current()) setStatus({ state: 'synced', email: status.email, lastSync: Date.now() })
     } catch (e) {
+      if (!current()) return
       keys.forEach((k) => dirty.add(k))
       setStatus({ state: 'error', email: status.email, message: e instanceof Error ? e.message : 'Sync failed' })
     }
@@ -119,18 +132,35 @@ export function startSync() {
     timer = window.setTimeout(flush, 1500)
   })
 
-  const apply = (session: { user: { id: string; email?: string } } | null) => {
+  window.addEventListener('online', run)
+  window.addEventListener('storage', e => {
+    if (e.key === OWNER) window.location.reload()
+  })
+  sb.auth.onAuthStateChange((event, session) => {
+    const id = session?.user.id ?? null
+    if (event !== 'INITIAL_SESSION' && id === userId && status.state !== 'error') return
+    generation++
+    window.clearTimeout(timer)
+    dirty.clear()
+    userId = null
+    try {
+      const changed = switchProfile(localStorage, id ?? 'guest')
+      if (changed && !['/login', '/signup'].includes(location.pathname)) {
+        location.reload()
+        return
+      }
+    } catch {
+      setStatus({ state: 'error', email: session?.user.email, message: 'Cannot switch profiles. Check browser storage and reload.' })
+      return
+    }
+    userId = id
     if (session) {
-      userId = session.user.id
       setStatus({ state: 'syncing', email: session.user.email })
-      run()
+      window.setTimeout(run, 0)
     } else {
-      userId = null
       setStatus({ state: 'signed-out' })
     }
-  }
-  sb.auth.getSession().then(({ data }) => apply(data.session))
-  sb.auth.onAuthStateChange((_event, session) => apply(session))
+  })
   }
   void import('./supabase').then(({ createClient }) => begin(createClient()))
 }
@@ -138,7 +168,8 @@ export function startSync() {
 export async function signOut() {
   if (!supabaseConfigured()) return
   const { createClient } = await import('./supabase')
-  await createClient().auth.signOut()
+  const { error } = await createClient().auth.signOut()
+  if (error) throw error
 }
 
 // Deletes the signed-in person's own account and the progress saved online. Data on this phone is left alone.

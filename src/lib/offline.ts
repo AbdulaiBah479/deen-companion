@@ -2,7 +2,7 @@
 // (public/sw.js) can serve it offline. Prayer times for a shared location are calculated on the device (lib/prayer-calc.ts),
 // so they work offline too. Recitation audio is not included (it would be hundreds of megabytes).
 
-export const OFFLINE_CACHE = 'deen-v2'
+export const OFFLINE_CACHE = 'deen-v5'
 const SURAHS = 114
 
 export const surahUrls = (n: number, lang: string) => [`/quran/${n}`, `/api/quran/surah/${n}?lang=${encodeURIComponent(lang)}`]
@@ -10,17 +10,28 @@ export const sharedUrls = () => ['/quran', '/api/quran/surahs', '/offline', '/da
 
 export const offlineSupported = () => typeof caches !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator
 
+// Client navigation fetches route data without requesting the document needed for an offline reload.
+export async function rememberSurah(n: number) {
+  if (!offlineSupported() || !Number.isInteger(n) || n < 1 || n > SURAHS) return
+  const url = `/quran/${n}`
+  const cache = await caches.open(OFFLINE_CACHE)
+  if (await cache.match(url)) return
+  const response = await fetch(url)
+  if (response.ok && !response.redirected && response.headers.get('content-type')?.includes('text/html')) {
+    await cache.put(url, response)
+  }
+}
+
 // How many surahs are saved for this language.
 export async function offlineCount(lang: string): Promise<number> {
   if (!offlineSupported()) return 0
   const cache = await caches.open(OFFLINE_CACHE)
   const keys = await cache.keys()
-  const want = `lang=${encodeURIComponent(lang)}`
   const have = new Set<number>()
   for (const k of keys) {
     const u = new URL(k.url)
     const m = u.pathname.match(/^\/api\/quran\/surah\/(\d+)$/)
-    if (m && u.search.includes(want)) have.add(Number(m[1]))
+    if (m && u.searchParams.get('lang') === lang) have.add(Number(m[1]))
   }
   return have.size
 }
@@ -86,9 +97,19 @@ export async function downloadQuran(lang: string, onProgress: (done: number, tot
 export async function removeOfflineQuran(lang?: string): Promise<void> {
   if (!offlineSupported()) return
   const cache = await caches.open(OFFLINE_CACHE)
-  for (const k of await cache.keys()) {
-    const u = new URL(k.url)
-    const isQuran = /^\/quran\/\d+$/.test(u.pathname) || /^\/api\/quran\/surah\/\d+$/.test(u.pathname)
-    if (isQuran && (!lang || !u.search || u.search.includes(`lang=${encodeURIComponent(lang)}`))) await cache.delete(k)
+  const keys = await cache.keys()
+  const retained = new Set<string>()
+  const pages: Request[] = []
+  for (const key of keys) {
+    const url = new URL(key.url)
+    const match = url.pathname.match(/^\/api\/quran\/surah\/(\d+)$/)
+    if (match) {
+      if (!lang || url.searchParams.get('lang') === lang) await cache.delete(key)
+      else retained.add(match[1])
+    } else if (/^\/quran\/\d+$/.test(url.pathname)) pages.push(key)
+  }
+  for (const page of pages) {
+    const surah = new URL(page.url).pathname.split('/')[2]
+    if (!retained.has(surah)) await cache.delete(page)
   }
 }

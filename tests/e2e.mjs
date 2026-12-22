@@ -6,17 +6,20 @@ import { BASICS_LESSONS, TAJWEED_LESSONS, buildLetterLessons, buildWordLessons }
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const BASE = process.env.APP_URL || 'http://localhost:3000'
-const PORT = 9333
+const profile = process.env.TEMP + '\\e2e-profile-' + process.pid + '-' + Date.now()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const proc = spawn(EDGE, [
-  '--headless=new', '--disable-gpu', '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${PORT}`,
-  '--user-data-dir=' + process.env.TEMP + '\\e2e-profile-' + Date.now(), 'about:blank',
+  '--headless=new', '--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0',
+  '--user-data-dir=' + profile, 'about:blank',
 ], { stdio: 'ignore' })
 
+process.on('exit', () => proc.kill())
 let targets
 for (let i = 0; i < 40; i++) {
-  try { targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch {}
+  try {
+    const PORT = Number(readFileSync(profile + '\\DevToolsActivePort', 'utf8').split('\n')[0])
+    targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch {}
   await sleep(500)
 }
 const page = targets.find((t) => t.type === 'page')
@@ -34,7 +37,14 @@ ws.onmessage = (m) => {
 const send = (method, params = {}, sessionId) =>
   new Promise((resolve, reject) => {
     const i = ++id
-    const timer = setTimeout(() => { pending.delete(i); reject(new Error('Browser call timed out after 30s: ' + method + ' ' + JSON.stringify(params).slice(0, 120))) }, 30000)
+    const timer = setTimeout(() => {
+      pending.delete(i)
+      const message = 'Browser call timed out after 30s: ' + method + ' ' + JSON.stringify(params).slice(0, 120)
+      if (!globalThis.__onTimeout) return reject(new Error(message))
+      console.error(message)
+      globalThis.__onTimeout()
+      setTimeout(() => reject(new Error(message)), 8000)
+    }, 30000)
     pending.set(i, (msg) => { clearTimeout(timer); resolve(msg) })
     ws.send(JSON.stringify(sessionId ? { id: i, method, params, sessionId } : { id: i, method, params }))
   })
@@ -80,12 +90,13 @@ const t = (name, cond, info = '') => { if (cond) { pass++; console.log('PASS ' +
 
 // ---------- Dhikr ----------
 await goto('/dhikr'); await ev('localStorage.clear()'); await goto('/dhikr')
-for (let i = 0; i < 3; i++) await click('button[aria-label^="Count"]')
+for (let i = 0; i < 3; i++) await click('button[data-testid="dhikr-counter"]')
 await sleep(300)
 t('dhikr: 3 taps shows count 3', /\b3\b[\s\S]*of 33/.test(await text()))
+t('dhikr: button text includes the current count', await ev(`document.querySelector('[data-testid=dhikr-counter]').innerText.includes('3')`))
 await goto('/dhikr')
 t('dhikr: count persists after reload', (await ls('deen:dhikr')) === '{"subhanallah":3}', await ls('deen:dhikr'))
-await clickText('Alhamdulillah'); await click('button[aria-label^="Count"]'); await sleep(200)
+await clickText('Alhamdulillah'); await click('button[data-testid="dhikr-counter"]'); await sleep(200)
 t('dhikr: switching preset keeps separate counters', JSON.parse(await ls('deen:dhikr')).alhamdulillah === 1)
 await clickText('Reset this counter'); await sleep(200)
 t('dhikr: reset zeroes only the active counter', JSON.parse(await ls('deen:dhikr')).alhamdulillah === 0 && JSON.parse(await ls('deen:dhikr')).subhanallah === 3)
@@ -324,11 +335,11 @@ t('settings: export reports item count', /Exported \d+ items/.test(await text())
 t('settings: credits list sources', /api\.quran\.com/.test(await text()) && /OpenStreetMap/.test(await text()))
 
 // ---------- NEW: sync plumbing (storage events) ----------
-await goto('/dhikr'); await click('button[aria-label^="Count"]'); await sleep(300)
+await goto('/dhikr'); await click('button[data-testid="dhikr-counter"]'); await sleep(300)
 t('sync: writes record a timestamp for the key', !!JSON.parse((await ls('deen:_ts')) || '{}')['deen:dhikr'])
 await ev('localStorage.setItem("deen:dhikr", JSON.stringify({subhanallah: 27})); window.dispatchEvent(new CustomEvent("deen:pulled",{detail:{keys:["deen:dhikr"]}}))'); await sleep(400)
 t('sync: a pulled remote value updates the live UI', /\b27\b[\s\S]*of 33/.test(await text()))
-await ev('window.__changed=0; window.addEventListener("deen:changed",()=>window.__changed++)'); await click('button[aria-label^="Count"]'); await sleep(300)
+await ev('window.__changed=0; window.addEventListener("deen:changed",()=>window.__changed++)'); await click('button[data-testid="dhikr-counter"]'); await sleep(300)
 t('sync: writes fire a change event (drives the upload queue)', (await ev('window.__changed')) >= 1)
 
 // ---------- NEW: prayer by location + method ----------
@@ -523,7 +534,7 @@ await ev('document.querySelector("section[data-index=\'1\'] video")?.dispatchEve
 t('reels video: a failing clip is swapped out and the card still shows its text', (await ev('document.querySelector("section[data-index=\'1\']")?.innerText.length')) > 10 && (await ev('document.querySelectorAll("section[data-index=\'1\'] video").length')) <= 1)
 
 // ---- comments ----
-await click('section[data-index="1"] button[aria-label^="Comments"]'); await sleep(400)
+await click('section[data-index="1"] button[data-testid="reel-comments"]'); await sleep(400)
 t('reels comments: panel opens', await ev('!!document.querySelector("[data-testid=comments-panel]")'))
 t('reels comments: says they stay on this device', /only on this device/i.test(await text()))
 const typeComment = (v) => ev(`(()=>{const i=document.querySelector("input[aria-label=\\"Add a comment\\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,${JSON.stringify(v)});i.dispatchEvent(new Event("input",{bubbles:true}));return i.value.length})()`)
@@ -535,8 +546,8 @@ await click('[data-testid=comments-panel] button[type=submit]'); await sleep(400
 t('reels comments: posted comment appears', (await ev('document.querySelectorAll("[data-comment]").length')) === 1 && /beautiful reminder/.test(await text()))
 t('reels comments: saved on the device', Object.values(JSON.parse((await ls('deen:comments')) || '{}')).flat().length === 1)
 await click('button[aria-label="Close comments"]'); await sleep(300)
-t('reels comments: rail shows the count', await ev('!!document.querySelector("section[data-index=\'1\'] button[aria-label=\'Comments (1)\']")'))
-await click('section[data-index="1"] button[aria-label^="Comments"]'); await sleep(400)
+t('reels comments: rail shows the count', await ev(`document.querySelector('section[data-index="1"] [data-testid=reel-comments]').textContent.trim().endsWith('Comments 1')`))
+await click('section[data-index="1"] button[data-testid="reel-comments"]'); await sleep(400)
 await click('button[aria-label="Delete comment"]'); await sleep(300)
 t('reels comments: a comment can be deleted', (await ev('document.querySelectorAll("[data-comment]").length')) === 0 && Object.values(JSON.parse((await ls('deen:comments')) || '{}')).flat().length === 0)
 await typeComment('Ameen'); await click('[data-testid=comments-panel] button[type=submit]'); await sleep(300)
@@ -799,17 +810,17 @@ t('tafsir: choosing Al-Muyassar shows Arabic commentary (right-to-left)', (await
 await ev('localStorage.removeItem("deen:tafsir")')
 
 // ============================ tafsir study ============================
-await goto('/tafsir'); await waitFor('document.querySelectorAll("[data-testid=tafsir-surahs] li").length>=114', 20000)
-t('tafsir study: lists all 114 surahs', true)
-await goto('/tafsir/2'); await waitFor('document.querySelectorAll("[data-testid=tafsir-verses] li").length>=286', 20000)
-t('tafsir study: Al-Baqarah offers all 286 verses', true)
+await goto('/tafsir')
+t('tafsir study: lists all 114 surahs', await waitFor('document.querySelectorAll("[data-testid=tafsir-surahs] li").length>=114', 20000))
+await goto('/tafsir/2')
+t('tafsir study: Al-Baqarah offers all 286 verses', await waitFor('document.querySelectorAll("[data-testid=tafsir-verses] li").length>=286', 20000))
 await goto('/tafsir/2/255'); await waitFor('!!document.querySelector("[data-testid=tafsir-text]") && document.querySelectorAll("[data-testid=tafsir-linked] li").length>0', 40000)
 t('tafsir study: verse page shows the verse, the commentary and connected verses', /Ayat al-Kursi|Allāh - there is no deity|Allah - there is no deity/i.test(await text()) && /Ibn Kathir/i.test(await text()) && (await ev('document.querySelectorAll("[data-testid=tafsir-linked] a[href^=\\"/tafsir/\\"]").length')) >= 2)
 t('tafsir study: it has listen buttons, an explain button and previous/next', /Listen to this tafsir/.test(await text()) && /Explain this verse/.test(await text()) && (await ev('!!document.querySelector("a[aria-label=\\"Next verse\\"]")')))
 await goto('/tafsir/1/7'); await waitFor('!!document.querySelector("a[aria-label=\\"Next verse\\"]")', 20000)
 t('tafsir study: the last verse of a surah leads on to the first of the next', (await ev('document.querySelector("a[aria-label=\\"Next verse\\"]").getAttribute("href")')) === '/tafsir/2/1')
-await goto('/tafsir/999/1'); await waitFor('/could not find/i.test(document.body.innerText)', 15000)
-t('tafsir study: an impossible verse says so politely', true)
+await goto('/tafsir/999/1')
+t('tafsir study: an impossible verse says so politely', await waitFor('/could not find/i.test(document.body.innerText)', 15000))
 
 // ============================ sermons (khutbah) ============================
 await goto('/khutbah'); await waitFor('document.querySelectorAll("[data-testid=khutbah-topics] button").length>=20', 20000)
@@ -839,10 +850,13 @@ await clickText('Ask'); await waitFor('document.querySelectorAll("[data-testid=a
 t('books: asking the book shows the passages it found, each with a link to its page', /Open page [0-9]+/.test(await text()))
 await clickText('Next'); await waitFor('/Page 2 of/.test(document.body.innerText)', 40000)
 t('books: next page works and the place is remembered', /Page 2 of/.test(await text()) && JSON.parse((await ls('deen:book-pos')) || '{}')['munqidh|en'] === 2)
-await clickText('العربية'); await waitFor('/[\u0600-\u06FF]{30,}/.test(document.querySelector("[data-testid=book-page]")?.innerText||"")', 60000)
-t('books: switching to Arabic shows the original, right-to-left, with its licence credited', (await ev('document.querySelector("[data-testid=book-page]").getAttribute("dir")')) === 'rtl' && /Wikisource/.test(await text()))
-await goto('/books/nonexistent-book'); await waitFor('/could not find that book/i.test(document.body.innerText)', 15000)
-t('books: an unknown book says so politely', true)
+await clickText('العربية')
+const arabicPage = await waitFor('((document.querySelector("[data-testid=book-page][dir=rtl]")?.innerText || "").match(/[\\u0600-\\u06FF]/g) || []).length >= 30', 30000)
+t('books: switching to Arabic shows the original, right-to-left, with its licence credited', arabicPage && /Wikisource/.test(await text()))
+await goto('/books/nonexistent-book')
+t('books: an unknown book returns 404 with a way home',
+  (await fetch(BASE + '/books/nonexistent-book')).status === 404 &&
+  await waitFor('document.querySelector("h1")?.innerText === "Page not found" && !!document.querySelector("a[href=\\"/dashboard\\"]")', 15000))
 await ev('localStorage.removeItem("deen:book-pos")')
 
 // ============================ Hajj and Umrah: where am I ============================
@@ -893,8 +907,8 @@ await goto('/basics#pray'); await waitFor('document.querySelector("#pray")?.open
 t('basics: a link such as /basics#pray opens that section with its ten steps and what to say', (await ev('document.querySelectorAll("#pray ol > li").length')) === 10 && /Subḥāna rabbiyal-‘aẓīm/.test(await text()))
 
 // ============================ Verse Journey ============================
-await goto('/journey'); await waitFor('document.querySelectorAll("[data-testid=journey-feelings] li").length>=13', 20000)
-t('journey: the feelings list offers 13 situations', true)
+await goto('/journey')
+t('journey: the feelings list offers 13 situations', await waitFor('document.querySelectorAll("[data-testid=journey-feelings] li").length>=13', 20000))
 await ev('(()=>{const i=document.querySelector("#feel"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,"I want to die"); i.dispatchEvent(new Event("input",{bubbles:true}))})()')
 await clickText('Find'); await sleep(500)
 t('journey: someone who writes that they want to die is met with a caring message, not a verse path', /not alone|you matter|emergency|reach out/i.test(await text()) && (await ev('document.querySelectorAll("[role=alert]").length')) >= 1)
@@ -945,7 +959,7 @@ const place = async () => JSON.parse((await ls('deen:place')) || 'null')
 
 await setPerm('prompt'); await goto('/dashboard'); await ev('localStorage.clear()'); await goto('/dashboard')
 await waitFor('!!document.querySelector("[data-testid=location-prompt]")', 8000)
-t('location: first visit asks if the app may use your location (no browser pop-up yet)', await ev('!!document.querySelector("[data-testid=location-prompt]")') && /accurate prayer times/i.test(await text()))
+t('location: first visit asks if the app may use your location (no browser pop-up yet)', await ev('!!document.querySelector("[data-testid=location-prompt]")') && /Use your location for prayer times/i.test(await text()))
 await clickText('Not now'); await sleep(300)
 await goto('/dashboard'); await sleep(1500)
 t('location: "Not now" is remembered — no nagging on the next visit', !(await ev('!!document.querySelector("[data-testid=location-prompt]")')))
@@ -1257,6 +1271,11 @@ await goto('/stories'); await sleep(1500)
 t('offline: a page that was never opened shows the friendly offline page', await ev('!!document.querySelector("[data-testid=offline-title]")'))
 await goto('/dhikr'); await sleep(800)
 t('offline: the Dhikr counter works', /Subhanallah|SubhanAllah|Dhikr/i.test(await text()))
+const previousCount = JSON.parse(await ls('deen:dhikr') || '{}').subhanallah || 0
+await click('button[data-testid="dhikr-counter"]')
+await goto('/dhikr')
+await waitFor('!!document.querySelector("[data-testid=dhikr-counter]")')
+t('offline: a tap survives an offline reload', JSON.parse(await ls('deen:dhikr') || '{}').subhanallah === previousCount + 1)
 await goto('/rituals'); await waitFor('document.querySelectorAll("[data-testid=ritual]").length>=14', 20000)
 t('offline pack: the Rituals page opens with every ritual and no internet', /Istikhara/.test(await text()) && /Funeral prayer/.test(await text()))
 await goto('/basics'); await waitFor('document.querySelectorAll("[data-testid=basics-section]").length>=6', 20000)
@@ -1271,6 +1290,10 @@ t('offline audio: seeking inside a saved verse works (byte-range answers)', seek
 const missing = await ev('(async()=>{const a=new Audio(' + JSON.stringify(audioUrl(9)) + ');try{await a.play();return "played"}catch(e){return "failed"}})()')
 t('offline audio: a verse that was not saved fails cleanly instead of hanging', missing === 'failed', missing)
 await offline(false)
+t('offline: progress survives reconnect', JSON.parse(await ls('deen:dhikr') || '{}').subhanallah === previousCount + 1)
+await goto('/login?reset=1&code=offline-test')
+await sleep(500)
+t('offline: account callbacks stay out of the cache', await ev('caches.open("deen-v5").then(c=>c.keys()).then(keys=>!keys.some(k=>new URL(k.url).pathname==="/login"))'))
 await ev('delete window.__DEEN_AUDIO_BASE')
 
 await goto('/settings'); await waitFor('!!document.querySelector("[data-testid=offline-manager]")', 15000)
@@ -1314,6 +1337,7 @@ await send('ServiceWorker.deliverPushMessage', { origin: BASE, registrationId: s
 await sleep(800)
 const shown2 = await ev('navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"prayer-dhuhr"})).then(n=>n.length)')
 t('reminders: a newer reminder for the same prayer replaces the old one (no pile-up)', shown2 === 1, String(shown2))
+t('reminders: a repeat updates quietly', await ev('navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"prayer-dhuhr"})).then(n=>n[0]?.body==="again" && n[0]?.renotify===false)'))
 await send('ServiceWorker.deliverPushMessage', { origin: BASE, registrationId: swReg, data: 'plain text, not JSON' })
 await sleep(800)
 const plain = await ev('navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(n=>n.some(x=>x.body==="plain text, not JSON"))')

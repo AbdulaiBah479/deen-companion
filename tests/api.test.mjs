@@ -232,7 +232,7 @@ ok('validation: oversize message -> 400', (await askPatient('a'.repeat(2500))).s
   const llmsTxt = await get('/llms.txt')
   ok('seo: llms.txt guides AI assistants to the main pages', llmsTxt.status === 200 && (await llmsTxt.text()).includes('## Worship'))
   const secTxt = await get('/.well-known/security.txt')
-  ok('seo: security.txt says how to report a problem', secTxt.status === 200 && /Contact:/.test(await secTxt.text()))
+  ok('seo: security.txt says how to report a problem', secTxt.status === 200 && /^Contact: (?:mailto:|https?:\/\/)/m.test(await secTxt.text()))
   ok('seo: a made-up page is a real 404 (not a soft one)', (await get('/this-page-does-not-exist-xyz')).status === 404)
   for (const bad of ['/quran/999', '/quran/0', '/stories/nope', '/heritage/nope', '/learn/nope', '/learn/seerah/nope', '/books/nope', '/tafsir/999', '/quran/page/9999']) ok(`seo ${bad}: an address that does not exist is a real 404`, (await get(bad)).status === 404)
   for (const good of ['/quran/114', '/stories/adam', '/learn/letters/letters-1', '/learn/words/words-40', '/tafsir/1/7', '/quran/page/604']) ok(`seo ${good}: a real page is not turned away`, (await get(good)).status === 200)
@@ -315,6 +315,16 @@ ok('validation: oversize message -> 400', (await askPatient('a'.repeat(2500))).s
   ok('reminders: a second device is handled independently', msg.all.filter((x) => x.path === '/push/b').length === 1 && msg.all.filter((x) => x.path === '/push/a').length === 2)
 
   // a push address the browser has retired is cleaned up
+  const retry = sub('temporary-retry')
+  await post('/api/push/subscribe', settings(retry, { prayers: ['maghrib'] }))
+  const unavailable = await dispatch(at(t.maghrib))
+  const resumed = await Promise.all([dispatch(at(t.maghrib, 1)), dispatch(at(t.maghrib, 1))])
+  const repeated = await dispatch(at(t.maghrib, 2))
+  ok('reminders: a 503 permits retry and concurrent ticks deliver only once',
+    unavailable.body.failed === 1 && resumed.reduce((n, response) => n + response.body.sent, 0) === 1 &&
+    repeated.body.sent === 0 && (await pushStats()).all.filter(p => p.path === '/push/temporary-retry').length === 2)
+  await post('/api/push/unsubscribe', { endpoint: retry.endpoint })
+
   const g = sub('dead-gone')
   await post('/api/push/subscribe', settings(g, { prayers: ['fajr'] }))
   const gone = await dispatch(at(t.fajr))

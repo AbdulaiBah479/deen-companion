@@ -10,7 +10,7 @@ export default function OfflinePage() {
       <h1 className="text-xl font-bold mb-2" data-testid="offline-title">You’re offline</h1>
       <p className="text-gray-600 mb-6">
         This page isn’t saved on your device yet. Some things still work without internet: the Quran surahs you saved (Settings → Offline), prayer times for your
-        saved location, the Dhikr counter and everything you have already opened.
+        saved location and the Dhikr counter. Some pages need a connection.
       </p>
       <div className="grid gap-2">
         <Link href="/quran" className="px-5 py-3 rounded-xl bg-[#0F766E] text-white font-semibold">

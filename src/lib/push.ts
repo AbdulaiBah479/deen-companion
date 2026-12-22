@@ -9,13 +9,13 @@
 // Nothing here knows who you are: no name, no email, no account — only the push address and a ~100 m position.
 import { createHash } from 'node:crypto'
 import webpush from 'web-push'
-import { computeTimes, localDay, minutesNowIn } from './prayer-calc'
+import { computeTimes, localDay, minutesNowIn, paramsFor } from './prayer-calc'
 import { toHijri, addDays } from './hijri'
 import { suggestTopic, topicById } from './khutbah'
 import { redis, redisConfigured } from './redis'
 import { hadithOfDay, verseOfDay } from './data'
 
-import { EXTRA_IDS, LEADS, PRAYERS, type ExtraKey, type PrayerKey } from './push-shared'
+import { EXTRA_IDS, LEADS, PRAYERS, prayerTag, type ExtraKey, type PrayerKey } from './push-shared'
 export { LEADS, PRAYERS, type ExtraKey, type PrayerKey }
 const NAMES: Record<PrayerKey, { en: string; ar: string }> = {
   fajr: { en: 'Fajr', ar: 'الفجر' },
@@ -70,7 +70,7 @@ export function parseReminder(body: unknown): Reminder | null {
   const lng = Number(b.lng)
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
   const method = Number(b.method)
-  if (!Number.isInteger(method) || method < 0 || method > 23) return null
+  if (!Number.isInteger(method) || !paramsFor(method)) return null
   if (!validTimeZone(b.tz)) return null
   const prayers = (Array.isArray(b.prayers) ? b.prayers : []).filter((p): p is PrayerKey => (PRAYERS as readonly string[]).includes(p as string))
   if (!prayers.length) return null
@@ -94,15 +94,23 @@ export const subId = (endpoint: string) => createHash('sha256').update(endpoint)
 // ───────── which reminders are due now? (pure, tested) ─────────
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
 
-export function dueNow(r: Pick<Reminder, 'lat' | 'lng' | 'tz' | 'method' | 'prayers' | 'leadMin'>, now: Date, windowMin: number): { prayer: PrayerKey; time: string }[] {
-  const times = computeTimes(r.lat, r.lng, r.method, now, r.tz)
-  if (!times) return []
-  const here = minutesNowIn(r.tz, now)
-  const out: { prayer: PrayerKey; time: string }[] = []
-  for (const p of r.prayers) {
-    const target = (((minutesOf(times[p]) - r.leadMin) % 1440) + 1440) % 1440
-    const sinceTarget = (here - target + 1440) % 1440
-    if (sinceTarget < windowMin) out.push({ prayer: p, time: times[p] })
+export function dueNow(r: Pick<Reminder, 'lat' | 'lng' | 'tz' | 'method' | 'prayers' | 'leadMin'>, now: Date, windowMin: number) {
+  // Look ahead by the requested lead. The prayer date, not the scheduler date,
+  // identifies the event even when two overlapping runs straddle midnight.
+  const end = new Date(now.getTime() + r.leadMin * 60_000)
+  const here = minutesNowIn(r.tz, end)
+  const out: { prayer: PrayerKey; time: string; day: string; remaining: number }[] = []
+  const days = [{ date: end, minute: here }]
+  if (here < windowMin - 1) days.push({ date: new Date(end.getTime() - (here + 1) * 60_000), minute: here + 1440 })
+  for (const { date, minute } of days) {
+    const times = computeTimes(r.lat, r.lng, r.method, date, r.tz)
+    if (!times) continue
+    for (const prayer of r.prayers) {
+      const late = minute - minutesOf(times[prayer])
+      if (late >= 0 && late < windowMin) {
+        out.push({ prayer, time: times[prayer], day: dayIn(r.tz, date), remaining: Math.max(0, r.leadMin - late) })
+      }
+    }
   }
   return out
 }
@@ -186,13 +194,13 @@ export function extraMessage(e: ExtraKey, detail = '') {
   }
 }
 
-export function messageFor(prayer: PrayerKey, time: string, leadMin: number) {
+export function messageFor(prayer: PrayerKey, time: string, leadMin: number, requestedLead = leadMin) {
   const n = NAMES[prayer]
   return {
-    title: leadMin > 0 ? `${n.en} in ${leadMin} minutes` : `${n.en} — time to pray`,
+    title: leadMin > 0 ? `${n.en} in ${leadMin} minute${leadMin === 1 ? '' : 's'}` : `${n.en} — time to pray`,
     body: `${n.ar} · ${time}`,
     url: '/prayer',
-    tag: `prayer-${prayer}`,
+    tag: prayerTag(prayer, requestedLead),
   }
 }
 
@@ -238,7 +246,7 @@ export async function getReminder(endpoint: string): Promise<Reminder | null> {
 
 // The library builds the encrypted message and the signed headers; we send it ourselves with fetch (so it works the same
 // everywhere, including a plain-http test server — the library's own sender only speaks https).
-export async function sendTo(r: Reminder, message: ReturnType<typeof messageFor>): Promise<'sent' | 'gone' | 'failed'> {
+export async function sendTo(r: Reminder, message: ReturnType<typeof messageFor>): Promise<'sent' | 'gone' | 'failed' | 'retry'> {
   try {
     const details = webpush.generateRequestDetails(r.sub, JSON.stringify(message), {
       TTL: 3600,
@@ -247,6 +255,7 @@ export async function sendTo(r: Reminder, message: ReturnType<typeof messageFor>
     })
     const res = await fetch(details.endpoint, { method: details.method, headers: details.headers as Record<string, string>, body: details.body ? new Uint8Array(details.body) : undefined, signal: AbortSignal.timeout(8000), cache: 'no-store' })
     if (res.status === 404 || res.status === 410) return 'gone'
+    if ([502, 503, 504].includes(res.status) && !res.headers.has('retry-after')) return 'retry'
     return res.ok ? 'sent' : 'failed'
   } catch {
     return 'failed'
@@ -268,27 +277,30 @@ export async function dispatch(now: Date, windowMin: number): Promise<{ checked:
         }
         out.checked++
         const r = JSON.parse(raw) as Reminder
-        for (const d of dueNow(r, now, windowMin)) {
-          const [claimed] = await redis([['SET', `push:sent:${batch[k]}:${dayIn(r.tz, now)}:${d.prayer}`, '1', 'NX', 'EX', 90_000]])
-          if (claimed !== 'OK') continue // already sent today
-          const result = await sendTo(r, messageFor(d.prayer, d.time, r.leadMin))
-          if (result === 'sent') out.sent++
-          else if (result === 'gone') {
-            out.removed++
-            await deleteReminder(r.sub.endpoint).catch(() => {})
-            break
-          } else out.failed++
-        }
-        for (const d of dueExtras(r, now, windowMin)) {
-          const [claimed] = await redis([['SET', `push:sent:${batch[k]}:${dayIn(r.tz, now)}:${d.extra}`, '1', 'NX', 'EX', 90_000]])
+        const pending = [
+          ...dueNow(r, now, windowMin).map(d => ({
+            id: d.day + ':' + d.prayer, message: messageFor(d.prayer, d.time, d.remaining, r.leadMin),
+          })),
+          ...dueExtras(r, now, windowMin).map(d => ({
+            id: dayIn(r.tz, now) + ':' + d.extra, message: d.message,
+          })),
+        ]
+        for (const item of pending) {
+          const key = 'push:sent:' + batch[k] + ':' + item.id
+          const [claimed] = await redis([['SET', key, '1', 'NX', 'EX', 90_000]])
           if (claimed !== 'OK') continue
-          const result = await sendTo(r, d.message)
+          const result = await sendTo(r, item.message)
           if (result === 'sent') out.sent++
           else if (result === 'gone') {
             out.removed++
             await deleteReminder(r.sub.endpoint).catch(() => {})
             break
-          } else out.failed++
+          } else {
+            out.failed++
+            // Only release a confirmed temporary rejection. On a timeout the
+            // provider might already have accepted the notification.
+            if (result === 'retry') await redis([['DEL', key]])
+          }
         }
       })
     )

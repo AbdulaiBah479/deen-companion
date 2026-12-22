@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage, getPosition, hasMoved, permissionState, placeInfo, readSaved } from '@/lib/location'
 import { methodForCountry } from '@/lib/prayer-calc'
@@ -11,6 +12,7 @@ import type { Place } from '@/lib/use-prayer-times'
 //  • Already allowed: quietly keeps your place up to date, re-detecting only if you have moved ~10 km.
 //  • You picked a city yourself: that choice is respected and never overwritten.
 export default function LocationPrompt() {
+  const path = usePathname()
   const [place, setPlace, placeReady] = useStored<Place | null>('deen:place', null)
   const [auto, setAuto, autoReady] = useStored<boolean | null>('deen:place-auto', null) // true = from the device, false = chosen by you
   const [dismissed, setDismissed, dismissedReady] = useStored<boolean>('deen:loc-dismissed', false)
@@ -69,12 +71,13 @@ export default function LocationPrompt() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeReady, autoReady, dismissedReady])
 
-  if (!show) return null
+  // Keep the first-visit dialog off reading pages. Existing consent still updates in the background.
+  if (!show || place || dismissed || auto === false || !['/dashboard', '/prayer', '/qibla', '/mosques'].includes(path)) return null
 
   return (
     <div role="dialog" aria-label="Use your location" data-testid="location-prompt" className="fixed inset-x-3 bottom-20 md:bottom-6 z-40 mx-auto max-w-md rounded-2xl bg-white shadow-xl border border-gray-200 p-4">
       <p className="font-bold text-[#0F766E]">📍 Use your location?</p>
-      <p className="text-sm text-gray-600 mt-1">For accurate prayer times, the Qibla direction and mosques near you. Your location stays on your device.</p>
+      <p className="text-sm text-gray-600 mt-1">Use your location for prayer times, Qibla and nearby mosques. We share rounded coordinates with prayer and map services. You can choose a city instead.</p>
       {msg && <p className="text-sm text-red-600 mt-2">{msg}</p>}
       <div className="flex gap-2 mt-3">
         <button

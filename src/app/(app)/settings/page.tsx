@@ -32,6 +32,27 @@ export default function SettingsPage() {
   const [deleteNote, setDeleteNote] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const [locationNote, setLocationNote] = useState('')
+  async function forgetLocation() {
+    try {
+      localStorage.setItem('deen:place-auto', 'false')
+      localStorage.removeItem('deen:place')
+      localStorage.removeItem('deen:coords')
+      if ('caches' in window) {
+        for (const name of await caches.keys()) {
+          if (!/^deen-v\d+$/.test(name)) continue
+          const cache = await caches.open(name)
+          for (const req of await cache.keys()) {
+            const url = new URL(req.url)
+            if (url.origin === location.origin && /^\/api\/(geocode|prayer|mosques|where)(\/|$)/.test(url.pathname)) await cache.delete(req)
+          }
+        }
+      }
+      setLocationNote('Saved location removed. Automatic location is off.')
+    } catch {
+      setLocationNote('Could not finish clearing the saved location. Check browser storage settings.')
+    }
+  }
   const { prefs, set } = usePrefs()
   const [localTier, setLocalTier] = useStored<'off' | LocalTier>('deen:localai', 'off')
   const [gpu, setGpu] = useState<GpuSupport | null>(null)
@@ -107,7 +128,7 @@ export default function SettingsPage() {
   }
 
   function resetAll() {
-    if (!window.confirm('Delete ALL progress and settings stored on this device? This cannot be undone.')) return
+    if (!window.confirm('Clear the current profile and device settings? Other profiles and cloud data remain. Synced progress may return after reload.')) return
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
@@ -124,6 +145,13 @@ export default function SettingsPage() {
     <div>
       <h1 className="text-2xl font-black text-[#0F766E] mb-4">Settings</h1>
       <div className="mb-4"><InstallCard /></div>
+
+      <section id="device-location" className={section + ' scroll-mt-24'}>
+        <h2 className="font-bold mb-2">Location on this device</h2>
+        <p className="text-sm text-gray-600 mb-3">Clear the saved place and stop automatic updates. You can change location permission in your browser.</p>
+        <button className="px-4 py-3 rounded-xl border border-gray-300 font-semibold" onClick={forgetLocation}>Forget saved location</button>
+        <p role="status" className="text-sm mt-2">{locationNote}</p>
+      </section>
 
       <section className={section}>
         <h2 className="font-bold mb-3">Language</h2>
@@ -231,7 +259,7 @@ export default function SettingsPage() {
               {sync.state === 'syncing' ? 'syncing…' : sync.state === 'error' ? <span className="text-red-600">sync problem: {sync.message}</span> : 'synced ✓'}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => signOut()} className="px-3 py-1 rounded-lg border border-gray-300">
+              <button onClick={() => signOut().catch(() => setDeleteNote('Could not sign out. Check your connection and try again.'))} className="px-3 py-1 rounded-lg border border-gray-300">
                 Sign out
               </button>
               <button
@@ -275,7 +303,7 @@ export default function SettingsPage() {
             Import backup
           </button>
           <button onClick={resetAll} className="px-3 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-semibold">
-            Delete all data
+            Clear current profile on this device
           </button>
           <input
             ref={fileRef}

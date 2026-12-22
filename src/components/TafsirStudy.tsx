@@ -185,7 +185,7 @@ export default function TafsirStudy({ surahNum, ayahNum }: { surahNum: number; a
         {tafsir && (
           <>
             <ReadAloudBar reader={tafsirReader} label="Listen to this tafsir" className="mt-3" />
-            <div dir={rtl ? 'rtl' : 'ltr'} className="mt-3 space-y-3 text-gray-800 max-h-[32rem] overflow-y-auto" data-testid="tafsir-text">
+            <div tabIndex={0} role="region" aria-label="Tafsir" dir={rtl ? 'rtl' : 'ltr'} className="mt-3 space-y-3 text-gray-800 max-h-[32rem] overflow-y-auto" data-testid="tafsir-text">
               {tafsir.paragraphs.map((p, i) => (
                 <p key={i} className={`leading-relaxed rounded px-1 ${tafsirReader.active === i ? 'bg-teal-50' : ''}`}>{p}</p>
               ))}

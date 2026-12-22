@@ -3,23 +3,28 @@
 import { HERITAGE } from '../src/lib/heritage.ts'
 import { LIBRARY } from '../src/lib/library.ts'
 
-const TITLES = [...new Set([...LIBRARY.map((e) => e.title), ...HERITAGE.map((h) => h.wiki)])]
+const allTitles = [...new Set([...LIBRARY.map((e) => e.title), ...HERITAGE.map((h) => h.wiki)])]
+const selected = process.argv.slice(2)
+const TITLES = selected.length ? allTitles.filter(title => selected.includes(title)) : allTitles
+if (TITLES.length !== new Set(selected).size && selected.length) throw new Error('Unknown library title')
 
 const UA = { 'User-Agent': 'DeenCompanion/0.1 (open-source Islamic app)' }
 const bad: string[] = []
 const moved: string[] = []
 
-for (const title of TITLES) {
+for (const [index, title] of TITLES.entries()) {
+  if (index % 20 === 0) console.log(index, "of", TITLES.length, "checked")
   let status = 0
   let d: { type?: string; title?: string; extract?: string } = {}
   for (let k = 0; k < 4; k++) {
-    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}?redirect=true`, { headers: UA })
-    const txt = await r.text()
     try {
+      const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}?redirect=true`, { headers: UA, signal: AbortSignal.timeout(15000) })
+      const txt = await r.text()
       d = JSON.parse(txt)
       status = r.status
       break
     } catch {
+      if (k === 3) break
       await new Promise((z) => setTimeout(z, 4000 * (k + 1)))
     }
   }

@@ -1,5 +1,5 @@
 // Device location helpers shared by the prayer, Qibla and mosque pages and the first-run location prompt.
-// Position stays on the device: only a ~1 km rounded copy is ever sent (to look up a city name or prayer times).
+// Device coordinates are rounded to three decimals. City lookup needs only two.
 
 export type Coords = { lat: number; lng: number }
 
@@ -50,7 +50,7 @@ export function readSaved<T>(key: string): T | null {
 // "Cairo, Egypt" (and the country code) for a position; a generic label if the lookup fails.
 export async function placeInfo(c: Coords): Promise<{ name: string; cc?: string }> {
   try {
-    const r = await fetch(`/api/geocode?lat=${c.lat}&lng=${c.lng}`, { signal: AbortSignal.timeout(8000) })
+    const r = await fetch(`/api/geocode?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}`, { signal: AbortSignal.timeout(8000) })
     const d = await r.json()
     if (r.ok && typeof d.name === 'string' && d.name) return { name: d.name, cc: typeof d.cc === 'string' ? d.cc : undefined }
   } catch {}

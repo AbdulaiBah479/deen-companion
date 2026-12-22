@@ -47,10 +47,11 @@ export default function DhikrPage() {
 
       <button
         onClick={tap}
-        aria-label={`Count ${active.en}`}
+        data-testid="dhikr-counter"
         className="w-56 h-56 rounded-full bg-gradient-to-br from-[#0F766E] to-[#15803D] text-white shadow-lg active:scale-95 transition-transform mx-auto flex flex-col items-center justify-center"
       >
-        <span className="text-6xl font-black">{count}</span>
+        <span className="sr-only">Count {active.en}, </span>
+        <span className="text-6xl font-black">{count}</span>{' '}
         <span className="text-sm opacity-80">of {active.target}</span>
       </button>
 

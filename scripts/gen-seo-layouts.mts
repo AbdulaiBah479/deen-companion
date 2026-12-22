@@ -1,6 +1,6 @@
 // Writes a small layout.tsx next to each page listed in src/lib/seo.ts, giving that page its own title, description, canonical address,
 // social-sharing tags and breadcrumb data in the HTML the server sends. Run: npm run gen:seo   (safe to run again)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { PAGES } from '../src/lib/seo.ts'
 
 // Sections that have pages below them (a surah, a story…): those pages add their own breadcrumb, so the section layout must not add one.

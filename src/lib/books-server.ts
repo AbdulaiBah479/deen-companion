@@ -1,4 +1,5 @@
 import 'server-only'
+import { publicGet } from './public-get'
 import { bookById } from './books'
 import { gutenbergBody, paginate, toParagraphs, wikisourceParagraphs } from './books-text'
 
@@ -28,7 +29,7 @@ async function load(id: string, lang: BookLang): Promise<{ pages: string[][]; so
     const hit = cache.get(key)
     if (hit && Date.now() - hit.at < TTL) return { pages: hit.pages, source }
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(25_000) })
+      const res = await publicGet(url, { headers: UA }, 12_000)
       if (!res.ok) return null
       const pages = paginate(toParagraphs(gutenbergBody(await res.text())))
       if (!pages.length) return null
@@ -45,7 +46,7 @@ async function load(id: string, lang: BookLang): Promise<{ pages: string[][]; so
     if (hit && Date.now() - hit.at < TTL) return { pages: hit.pages, source }
     try {
       const api = `https://ar.wikisource.org/w/api.php?action=parse&prop=text&format=json&formatversion=2&redirects=1&disabletoc=1&page=${encodeURIComponent(title)}`
-      const res = await fetch(api, { headers: UA, signal: AbortSignal.timeout(25_000) })
+      const res = await publicGet(api, { headers: UA }, 12_000)
       if (!res.ok) return null
       const j = (await res.json()) as { parse?: { text?: string } }
       const pages = paginate(wikisourceParagraphs(j.parse?.text ?? ''), 3000)

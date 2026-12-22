@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LangSelect from '@/components/LangSelect'
+import { rememberSurah } from '@/lib/offline'
 import ReaderToolbar from '@/components/ReaderToolbar'
 import ReadingBlock, { type ReadingVerse } from '@/components/ReadingBlock'
 import TafsirPanel from '@/components/TafsirPanel'
@@ -112,6 +113,9 @@ const VerseItem = memo(function VerseItem({ v, marked, vw, isActive, playingNow,
 // `initial` is the surah in English, sent in the page's HTML by the server: the verses are there from the first moment (and for search
 // engines), without waiting for a download. Another language is fetched as before.
 export default function SurahReader({ surahNum, initial }: { surahNum: number; initial?: Verse[] }) {
+  useEffect(() => {
+    rememberSurah(surahNum).catch(() => {})
+  }, [surahNum])
   const { lang, ready: langReady } = useLang()
   const { prefs } = usePrefs()
   const audio = useAudio()

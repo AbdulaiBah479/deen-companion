@@ -6,7 +6,8 @@
 //
 // Usage (needs a running app and fake AI, see run-integration.mjs):  node --import ./tests/register-ts.mjs
 //        --experimental-strip-types --no-warnings tests/e2e-chunked.mjs
-import { execSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 
 const SRC = fs.readFileSync(new URL('./e2e.mjs', import.meta.url), 'utf8')
@@ -36,8 +37,6 @@ globalThis.__onTimeout = () => {
 }
 `
 header = header.replace("await send('Runtime.enable'); await send('Page.enable')", HOOK + "\nawait send('Runtime.enable'); await send('Page.enable')")
-header = header.replace("pending.delete(i); reject(new Error('Browser call timed out", "pending.delete(i); globalThis.__onTimeout?.(); setTimeout(() => reject(new Error('Browser call timed out")
-header = header.replace("JSON.stringify(params).slice(0, 120))) }, 30000)", "JSON.stringify(params).slice(0, 120))), 8000) }, 30000)")
 
 // Split the body into sections at the "// ------ name ------" / "// ===== name =====" marker comments.
 const lines = body.split('\n')
@@ -74,19 +73,13 @@ if (errors.length) [...new Set(errors)].slice(0, 8).forEach((e) => console.log('
 ws.close(); proc.kill(); process.exit(fail ? 1 : 0)
 `
 
-function killEdge() {
-  try {
-    execSync('taskkill /F /IM msedge.exe', { stdio: 'ignore' })
-  } catch {}
-}
-
 function runChunk(index, text) {
   const file = new URL(`./_chunk-${index}.mjs`, import.meta.url)
   // Each chunk starts on a real page so localStorage is available, with an empty profile.
   fs.writeFileSync(file, header + "await goto('/dashboard')\n" + text + footer)
   return new Promise((resolve) => {
     const out = []
-    const p = spawn(process.execPath, ['--import', './tests/register-ts.mjs', '--experimental-strip-types', '--no-warnings', file.pathname.replace(/^\/([A-Za-z]:)/, '$1')], {
+    const p = spawn(process.execPath, ['--import', './tests/register-ts.mjs', '--experimental-strip-types', '--no-warnings', fileURLToPath(file)], {
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -121,11 +114,9 @@ for (let i = 0; i < chunks.length; i++) {
   const text = chunks[i].join('\n')
   const first = chunks[i][0].split('\n')[0].replace(/^\/\/\s*[-=]+\s*|\s*[-=]+\s*$/g, '')
   console.log(`\n━━━ chunk ${i + 1}/${chunks.length}: ${first} … (${countChecks(text)} checks) ━━━`)
-  killEdge()
   let r = await runChunk(i, text)
   if (!r.finished) {
     console.log(`\n⚠ chunk ${i + 1} did not finish${r.froze ? ' (a page froze)' : ''} — retrying once with a fresh browser…`)
-    killEdge()
     const stack = r.output.includes('PAGE FROZE') ? r.output.slice(r.output.indexOf('=== PAGE FROZE'), r.output.indexOf('=================================================') + 52) : ''
     r = await runChunk(i, text)
     if (!r.finished) problems.push(`chunk ${i + 1} (${first}) did not finish twice${r.froze ? ' — page froze' : ''}`)
@@ -137,7 +128,6 @@ for (let i = 0; i < chunks.length; i++) {
   totalErrors += r.jsErrors
   if (r.finished && r.fail) problems.push(`chunk ${i + 1} had ${r.fail} failing check(s)`)
 }
-killEdge()
 for (let i = 0; i < chunks.length; i++) {
   try {
     fs.unlinkSync(new URL(`./_chunk-${i}.mjs`, import.meta.url))

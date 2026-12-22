@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
+import { publicGet } from '@/lib/public-get'
 
 const UA = 'DeenCompanion/0.1 (open-source Islamic app)'
 
@@ -15,10 +16,10 @@ export async function GET(request: NextRequest) {
   if (q.length < 2 || q.length > 120) return NextResponse.json({ error: 'Enter a city or address' }, { status: 400 })
 
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=3&addressdetails=0`, {
+    const res = await publicGet(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=3&addressdetails=0`, {
       headers: { 'User-Agent': UA, 'Accept-Language': 'en' },
       next: { revalidate: 86400 },
-    })
+    }, 7500)
     if (!res.ok) throw new Error(String(res.status))
     const rows = (await res.json()) as { lat: string; lon: string; display_name: string }[]
     if (!rows.length) return NextResponse.json({ error: 'Place not found' }, { status: 404 })

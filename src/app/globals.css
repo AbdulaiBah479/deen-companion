@@ -171,6 +171,12 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] body { background: #0d1512; color: #e8efe9; }
 html[data-theme="dark"] .bg-white { background-color: #16211c; }
+html[data-theme="dark"] .bg-white.text-black { background-color: #fff; }
+html[data-theme="dark"] .bg-gray-50 { background-color: #192620; }
+html[data-theme="dark"] .bg-amber-50\/60 { background-color: #302717; }
+html[data-theme="dark"] .bg-teal-50 { background-color: #14352a; }
+html[data-theme="dark"] .bg-teal-50:is(.text-teal-900, .text-teal-800),
+html[data-theme="dark"] .bg-teal-50 :is(.text-teal-900, .text-teal-800) { color: #cfe9e0; }
 html[data-theme="dark"] .bg-\[\#F8FAFC\] { background-color: #0d1512; }
 html[data-theme="dark"] .bg-gray-100 { background-color: #1c2a24; }
 html[data-theme="dark"] .bg-gray-200 { background-color: #2a3a33; }

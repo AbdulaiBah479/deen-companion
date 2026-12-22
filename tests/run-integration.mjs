@@ -70,14 +70,36 @@ if (!(await waitFor(APP_URL))) {
   process.exit(2)
 }
 
+if (process.argv.includes('--reminders')) {
+  const code = await run('Reminder settings', ['tests/reminder-settings.mjs'], { APP_URL })
+  cleanup()
+  process.exit(code)
+}
+if (process.argv.includes('--touch')) {
+  const code = await run('Mobile touch', ['tests/mobile-touch.mjs'], { APP_URL })
+  cleanup()
+  process.exit(code)
+}
+if (process.argv.includes('--mobile')) {
+  const code = await run('Mobile browsers', ['tests/cross-browser.mjs'], { BASE: APP_URL })
+  cleanup()
+  process.exit(code)
+}
+if (process.argv.includes('--pages')) {
+  const code = await run('Page audit', ['tests/pages.mjs'], { APP_URL })
+  cleanup()
+  process.exit(code)
+}
 const flags = ['--import', './tests/register-ts.mjs', '--experimental-strip-types', '--no-warnings']
 const results = {}
-results['API / AI resilience'] = await run('API & AI resilience', [...flags, 'tests/api.test.mjs'], { APP_URL })
-results['Security probe (hostile visitor)'] = await run('Security probe', ['tests/security-probe.mjs'], { BASE: APP_URL })
-// The API suite deliberately ends with a burst that trips the 15-requests-per-minute AI limiter. Let the window clear so the
-// browser suite (same address) isn't rate-limited.
-console.log('\n(waiting 62s for the AI rate-limit window to clear before the browser suite…)')
-await sleep(62_000)
+if (!process.argv.includes('--browser-only')) {
+  results['API / AI resilience'] = await run('API & AI resilience', [...flags, 'tests/api.test.mjs'], { APP_URL })
+  results['Security probe (hostile visitor)'] = await run('Security probe', ['tests/security-probe.mjs'], { BASE: APP_URL })
+  // The API suite deliberately ends with a burst that trips the 15-requests-per-minute AI limiter. Let the window clear so the
+  // browser suite (same address) isn't rate-limited.
+  console.log('\n(waiting 62s for the AI rate-limit window to clear before the browser suite…)')
+  await sleep(62_000)
+}
 results['Browser (headless Edge)'] = await run('Browser end-to-end', [...flags, 'tests/e2e-chunked.mjs'], { APP_URL })
 
 cleanup()

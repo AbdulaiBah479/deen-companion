@@ -2,6 +2,7 @@
 // every real page, and robots.txt keeps crawlers out of the APIs.  Run: npm run test:seo
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { HOME_META, PAGES, SITE_URL, absolute, appLd, articleLd, breadcrumbLd, collectionLd, courseLd, faqLd, jsonLdString, organizationLd, pageMetadata, websiteLd } from '../src/lib/seo.ts'
 import sitemap from '../src/app/sitemap.ts'
 import robots from '../src/app/robots.ts'
@@ -19,7 +20,7 @@ const ok = (name: string, cond: boolean, info = '') => {
 }
 
 // ── every real page has an entry ──
-const APP = new URL('../src/app/(app)/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const APP = fileURLToPath(new URL('../src/app/(app)/', import.meta.url))
 const found: string[] = []
 const walk = (dir: string, rel: string) => {
   for (const name of readdirSync(dir)) {

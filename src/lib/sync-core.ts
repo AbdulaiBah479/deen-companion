@@ -6,7 +6,7 @@
 
 export const SYNC_PREFIX = 'deen:'
 // Device-specific or internal keys that must not be synced.
-export const SYNC_EXCLUDE = new Set(['deen:_ts', 'deen:notify', 'deen:coords', 'deen:place'])
+export const SYNC_EXCLUDE = new Set(['deen:_ts', 'deen:notify', 'deen:coords', 'deen:place', 'deen:place-auto', 'deen:push'])
 
 export const isSyncKey = (key: string) => key.startsWith(SYNC_PREFIX) && !SYNC_EXCLUDE.has(key)
 
@@ -52,4 +52,42 @@ export function snapshotLocal(
     } catch {}
   }
   return out
+}
+
+export const OWNER = 'deen-profile-owner'
+type ProfileStorage = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>
+const profileKey = (key: string) => isSyncKey(key) || key === 'deen:_ts'
+
+// Unattributed progress stays with the guest. Never infer ownership from the next login.
+export function switchProfile(storage: ProfileStorage, next: string) {
+  const previous = storage.getItem(OWNER) || 'guest'
+  if (previous === next) return false
+  const from = 'deen-profile:' + previous
+  const to = 'deen-profile:' + next
+  const saved = storage.getItem(to)
+  const incoming: Record<string, string> = JSON.parse(saved ?? '{}')
+  const current: Record<string, string> = {}
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i)
+    if (key && profileKey(key)) current[key] = storage.getItem(key)!
+  }
+  const restore = (values: Record<string, string>) => {
+    for (const [key, value] of Object.entries(values)) {
+      if (profileKey(key) && typeof value === 'string') storage.setItem(key, value)
+    }
+  }
+  // Save before removing anything. A quota error must stop sync.
+  storage.setItem(from, JSON.stringify(current))
+  try {
+    for (const key of Object.keys(current)) storage.removeItem(key)
+    restore(incoming)
+    storage.setItem(OWNER, next)
+  } catch (error) {
+    for (const key of Object.keys(incoming)) if (profileKey(key)) storage.removeItem(key)
+    storage.removeItem(from)
+    restore(current)
+    throw error
+  }
+  storage.removeItem(to)
+  return true
 }

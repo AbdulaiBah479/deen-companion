@@ -91,6 +91,11 @@ if (process.argv.includes('--pages')) {
   process.exit(code)
 }
 const flags = ['--import', './tests/register-ts.mjs', '--experimental-strip-types', '--no-warnings']
+if (process.argv.includes('--api-only')) {
+  const code = await run('Local API checks', [...flags, 'tests/api.test.mjs'], { APP_URL })
+  cleanup()
+  process.exit(code)
+}
 const results = {}
 if (!process.argv.includes('--browser-only')) {
   results['API / AI resilience'] = await run('API & AI resilience', [...flags, 'tests/api.test.mjs'], { APP_URL })

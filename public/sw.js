@@ -181,7 +181,8 @@ self.addEventListener('push', (event) => {
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: m.tag, // a newer reminder replaces an older one for the same prayer
-      renotify: !recent,
+      // A manual sound check should alert again even when the previous test is visible.
+      renotify: m.tag === 'prayer-test' || !recent,
       data: { url: m.url },
     })
   })())

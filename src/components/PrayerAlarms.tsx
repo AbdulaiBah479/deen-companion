@@ -1,9 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { ADHANS, DEFAULT_ALARMS, LEAD_CHOICES, adhanById, cleanAlarms, secondsNowIn, upcomingAlarms, type AlarmSettings, type DayTimes, type Mode } from '@/lib/adhan'
 import { PRAYER_NAMES } from '@/lib/prayer'
 import { PRAYERS } from '@/lib/push-shared'
+import { DEFAULT_PLACE, type Place } from '@/lib/use-prayer-times'
+import { loadPrayerTimes } from '@/lib/prayer-source'
 import { useStored } from '@/lib/storage'
 
 // A notification that also works on phones (Android Chrome only allows them through the service worker).
@@ -22,7 +24,22 @@ const MODE_LABEL: Record<Mode, string> = { adhan: '🔊 Adhan', notify: '🔔 No
 // "Reminders & adhan" on the Prayer page: for each prayer choose the adhan, a quiet notification, or nothing; a gentle early reminder;
 // and the voice. These work while the app is open (in the browser or installed). The "even when the app is closed" switch below it
 // sends a notification from the server instead (a notification cannot play a long adhan; that is a limit of phones).
-export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | null; timeZone?: string }) {
+const Controls = createContext<{
+  s: AlarmSettings
+  set: (patch: Partial<AlarmSettings>) => void
+  turnOn: (on: boolean) => Promise<void>
+  testSound: (quiet?: boolean) => Promise<void>
+  stopSound: () => void
+  ringing: string | null
+  msg: string
+} | null>(null)
+
+export function AlarmProvider({ children }: { children: React.ReactNode }) {
+  const [place, , ready] = useStored<Place>('deen:place', DEFAULT_PLACE)
+  const [method] = useStored('deen:method', 2)
+  const [times, setTimes] = useState<DayTimes | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const timeZone = place.kind === 'city' ? place.geo?.tz : undefined
   const [stored, setStored] = useStored<AlarmSettings>('deen:alarms', DEFAULT_ALARMS)
   const s = cleanAlarms(stored)
   const [msg, setMsg] = useState('')
@@ -47,7 +64,9 @@ export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | nu
     async (label: string) => {
       stopSound()
       const cfg = settingsRef.current
-      const a = new Audio(adhanById(cfg.adhan).file)
+      const file = adhanById(cfg.adhan).file
+      const a = audioRef.current ?? new Audio(file)
+      if (a.getAttribute('src') !== file) a.src = file
       a.volume = cfg.volume
       a.onended = () => setRinging(null)
       audioRef.current = a
@@ -63,18 +82,58 @@ export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | nu
     [stopSound]
   )
 
+  useEffect(() => {
+    if (!ready || !s.on) return
+    let active = true
+    let pending = false
+    let day = ''
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone })
+    async function refresh() {
+      const today = date.format(new Date())
+      if (day === today || pending) return
+      pending = true
+      try {
+        const next = await loadPrayerTimes(place, method)
+        if (!next) throw Error()
+        if (active) {
+          setTimes(next)
+          setLoadError('')
+          day = today
+        }
+      } catch {
+        if (active) {
+          setTimes(null)
+          setLoadError('Prayer times unavailable. Alarms will retry when connected.')
+        }
+      } finally { pending = false }
+    }
+    setTimes(null)
+    void refresh()
+    const check = window.setInterval(refresh, 30000)
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      active = false
+      clearInterval(check)
+      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [ready, place, method, timeZone, s.on])
+
   // Schedule every alarm in the next 24 hours; schedule again whenever the times or the settings change.
   const sig = JSON.stringify([times, s, timeZone])
   useEffect(() => {
     if (!times || !s.on) return
     const alarms = upcomingAlarms(times, secondsNowIn(timeZone), s)
+    const start = Date.now()
     const ids = alarms.map((al) =>
       window.setTimeout(() => {
+        if (Date.now() - start - al.delayMs > 60000 || document.hidden) return
         const name = al.prayer === 'sunrise' ? 'Sunrise' : PRAYER_NAMES[al.prayer].en
         if (al.kind === 'lead') void showNote(`${name} in ${al.leadMin} minutes`, 'Time to get ready.', al.key)
         else if (al.kind === 'sunrise') void showNote('Sunrise', 'The time of Fajr has ended.', al.key)
         else {
-          void showNote(`${name} — time to pray`, al.mode === 'adhan' ? 'The adhan is playing.' : `${PRAYER_NAMES[al.prayer as keyof typeof PRAYER_NAMES].ar}`, al.key)
+          void showNote(`${name} — time to pray`, al.mode === 'adhan' ? 'It is time to pray.' : `${PRAYER_NAMES[al.prayer as keyof typeof PRAYER_NAMES].ar}`, al.key)
           if (al.mode === 'adhan') void playAdhan(name)
         }
       }, al.delayMs)
@@ -101,15 +160,15 @@ export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | nu
     setMsg('')
     if (!on) {
       stopSound()
+      setBlocked(null)
       return set({ on: false })
     }
+    void testSound(true)
     if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
       const perm = Notification.permission === 'denied' ? 'denied' : await Notification.requestPermission()
       if (perm !== 'granted') setMsg('Notifications are blocked, so only the adhan sound will play while this page is open. Allow notifications in your browser’s site settings to also get them.')
     }
     set({ on: true })
-    // Playing a short sample now also lets the browser play the adhan later without a tap.
-    void testSound(true)
   }
 
   async function testSound(quiet = false) {
@@ -131,6 +190,28 @@ export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | nu
     }
   }
 
+  return (
+    <Controls.Provider value={{ s, set, turnOn, testSound, stopSound, ringing, msg: msg || (s.on ? loadError : '') }}>
+      {children}
+      {(ringing || blocked) && (
+        <div className="fixed z-50 bottom-24 inset-x-3 max-w-md mx-auto shadow-lg rounded-lg bg-teal-50 border border-teal-200 p-2 text-sm flex items-center gap-2" role="status" data-testid="adhan-ringing">
+          <span className="flex-1">{ringing ? `🔊 Adhan — ${ringing}` : `It is time for ${blocked}. Tap to play the adhan.`}</span>
+          {ringing ? (
+            <button onClick={stopSound} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white font-semibold">Stop</button>
+          ) : (
+            <button onClick={() => playAdhan(blocked ?? '')} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white font-semibold">▶ Play</button>
+          )}
+        </div>
+      )}
+
+    </Controls.Provider>
+  )
+}
+
+export default function PrayerAlarms() {
+  const controls = useContext(Controls)
+  if (!controls) return null
+  const { s, set, turnOn, testSound, stopSound, ringing, msg } = controls
   const sel = 'px-2 py-1.5 rounded-lg border border-gray-300 bg-white text-sm'
   const voice = adhanById(s.adhan)
 
@@ -140,18 +221,7 @@ export default function PrayerAlarms({ times, timeZone }: { times: DayTimes | nu
         <input type="checkbox" checked={s.on} onChange={(e) => turnOn(e.target.checked)} aria-label="Adhan and reminders while the app is open" />
         Adhan and reminders (while the app is open)
       </label>
-      <p className="text-xs text-gray-500 mt-1">Choose what happens at each prayer. Keep this page or the installed app open; for a notification when it is closed, use the switch below.</p>
-
-      {(ringing || blocked) && (
-        <div className="mt-2 rounded-lg bg-teal-50 border border-teal-200 p-2 text-sm flex items-center gap-2" role="status" data-testid="adhan-ringing">
-          <span className="flex-1">{ringing ? `🔊 Adhan — ${ringing}` : `It is time for ${blocked}. Tap to play the adhan.`}</span>
-          {ringing ? (
-            <button onClick={stopSound} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white font-semibold">Stop</button>
-          ) : (
-            <button onClick={() => playAdhan(blocked ?? '')} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white font-semibold">▶ Play</button>
-          )}
-        </div>
-      )}
+      <p className="text-xs text-gray-500 mt-1">Keep Deen visible and your screen awake for the full adhan. For locked-screen notifications, enable background reminders separately.</p>
 
       {s.on && (
         <div className="mt-3 space-y-3 text-sm">

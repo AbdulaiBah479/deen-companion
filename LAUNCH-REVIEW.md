@@ -104,3 +104,24 @@ Lighthouse ran against the local production build in headless Edge with mobile s
 The first reader run scored 87 with a 3.5 s largest contentful paint. The location prompt appeared on top of the verses. It now appears only on Dashboard, Prayer, Qibla and Mosques. Prayer is the slowest of the four pages and warrants a follow-up on real mobile networks.
 
 The approved public email is stored in the ignored local environment file. Set NEXT_PUBLIC_CONTACT_EMAIL again for deployment. The public URL and operator name remain unconfirmed. Automated audits do not cover manual screen reader testing or production services.
+
+## USB phone reminder trial
+
+Use Node 24 with a production build and NEXT_PUBLIC_CONTACT_EMAIL in the ignored .env.local file. Close any previous test server on port 3195 before starting. From the Deen directory run the following commands.
+
+```powershell
+adb reverse tcp:3195 tcp:3195
+node --import ./tests/register-ts.mjs --experimental-strip-types --no-warnings scripts/phone-reminders.mjs
+```
+
+Open http://localhost:3195/prayer in Android Chrome. Select the city and check the displayed prayer times. Enable background reminders and allow notifications. Send a test reminder and check the lock screen. For the full adhan, enable the separate foreground switch and keep the app visible. Test playback with media volume up.
+
+The trial runs on loopback only and checks due times every 30 seconds. The computer must stay awake and online. A restart loses subscriptions, so reopen Prayer and confirm the phone registers again. The VAPID key pair stays in the ignored .env.phone.local file. Keep that file private. Stop the runner with Ctrl+C and remove only this USB mapping with adb reverse --remove tcp:3195. The memory store supports this phone test only. Public release still needs persistent storage and an always-on scheduler.
+
+A separate browser check with node tests/foreground-adhan.mjs confirmed scheduled Dhuhr playback and the Stop control on the Quran page after navigating away from Prayer. The reminder integration suite passed simulated closed-tab delivery and settings recovery. These checks do not verify Android lock-screen sound.
+
+### A17 background delivery check, 23 December 2026
+
+With the local USB server running, the phone registered its subscription and the provider accepted a single requested test at 13:58:54 GMT. Android showed a matching prayer-test notification record when checked at 13:59:02. The notification stream was unmuted. This verifies transport to Android only. Check visible presentation, sound and Chrome warnings separately. A native full-length locked-screen adhan was not tested.
+
+For an authorized one-time diagnostic only, append --test-once to the phone trial command before opening Prayer. It schedules one test 45 seconds after registration within the initial three minutes, only with a single registered device. Manual tests have a one-minute cooldown. The scheduler's routine sent count excludes manual tests.

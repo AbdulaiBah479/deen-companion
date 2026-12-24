@@ -51,7 +51,7 @@ function visit(path: string) {
 ok('temporary server failure uses saved page', await (await visit('/dhikr'))?.text() === 'saved')
 status = 404
 ok('removed page still returns 404', (await visit('/dhikr'))?.status === 404)
-ok('account URLs bypass worker', ['/login?reset=1&code=test', '/signup', '/auth/callback', '/api/account/check-email'].every(path => !visit(path)))
+ok('private URLs bypass worker', ['/api/where', '/api/admin/overview', '/api/push/status', '/admin', '/api/cron', '/api/report', '/api/ai', '/login?reset=1&code=test', '/signup', '/auth/callback', '/api/account/check-email'].every(path => !visit(path)))
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)

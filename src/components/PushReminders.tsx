@@ -32,6 +32,12 @@ export default function PushReminders({ place, method }: { place: Place; method:
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [supported, setSupported] = useState<boolean | null>(null)
+  const [cooldown, setCooldown] = useState(0)
+  useEffect(() => {
+    if (!cooldown) return
+    const id = window.setTimeout(() => setCooldown(n => Math.max(0, n - 1)), 1000)
+    return () => window.clearTimeout(id)
+  }, [cooldown])
   const lastSent = useRef('')
   const disabling = useRef(false)
 
@@ -119,7 +125,7 @@ export default function PushReminders({ place, method }: { place: Place; method:
       lastSent.current = JSON.stringify([place, method, next, whereOf(place)?.tz])
       setSyncError('')
       setSaved(next)
-      setMsg('Reminders are on. You will be notified even when the app is closed.')
+      setMsg('Background reminders enabled. Send a test reminder to check delivery.')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Could not switch reminders on.')
     } finally {
@@ -156,10 +162,22 @@ export default function PushReminders({ place, method }: { place: Place; method:
     setBusy(true)
     setMsg('')
     try {
-      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
+      const registration = await navigator.serviceWorker.ready
+      const sub = await registration.pushManager.getSubscription()
       if (!sub) throw new Error('Reminders are not switched on yet.')
+      const start = Date.now()
       await post('test', { endpoint: sub.endpoint })
-      setMsg('Test sent — it should appear in a few seconds.')
+      setCooldown(60)
+      setMsg('The push service accepted the test. Checking this browser for the notification...')
+      for (let i = 0; i < 10; i++) {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        const notes = await registration.getNotifications({ tag: 'prayer-test' }).catch(() => [])
+        if (notes.some(note => 'timestamp' in note && typeof note.timestamp === 'number' && note.timestamp >= start)) {
+          setMsg('Your browser registered the test. Check the notification panel and sound settings if you missed it.')
+          return
+        }
+      }
+      setMsg('The push service accepted the test but this browser could not confirm it. Check your notification panel and site permissions.')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Could not send a test.')
     } finally {
@@ -189,7 +207,7 @@ export default function PushReminders({ place, method }: { place: Place; method:
           Reminders from the server are not running right now, so they may not arrive while the app is closed. Keep the app open for the adhan.
         </p>
       )}
-      <p className="text-xs text-gray-500 mt-1">Background reminders use your device?s notification sound. Keep Deen open for the full adhan. After travelling, open Prayer and check your location and time zone.</p>
+      <p className="text-xs text-gray-500 mt-1">Background reminders use your device notification sound. Keep Deen visible for the full adhan. After travelling, open Prayer and check your location and time zone.</p>
       {saved.on && (
         <div className="mt-3 space-y-2 text-sm">
           <div className="flex flex-wrap gap-3">
@@ -221,8 +239,8 @@ export default function PushReminders({ place, method }: { place: Place; method:
               ))}
             </div>
           </fieldset>
-          <button onClick={test} disabled={busy} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold disabled:opacity-50">
-            Send a test reminder
+          <button onClick={test} disabled={busy || cooldown > 0} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold disabled:opacity-50">
+            {cooldown ? 'Test again in ' + cooldown + 's' : 'Send a test reminder'}
           </button>
         </div>
       )}

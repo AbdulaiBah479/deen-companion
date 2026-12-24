@@ -33,6 +33,14 @@ try {
   await warning.waitFor({ state: 'hidden' })
   assert.equal(writes.at(-1).tz, 'Europe/London')
   console.log('PASS failed update is visible and can be retried')
+  await page.route('**/api/push/test', route => route.fulfill({ json: { ok: true } }))
+  await page.evaluate(() => {
+    ServiceWorkerRegistration.prototype.getNotifications = async () => [{ tag: 'prayer-test', timestamp: Date.now() }]
+  })
+  await panel.getByRole('button', { name: 'Send a test reminder' }).click()
+  await panel.getByText(/Your browser registered the test/).waitFor()
+  assert.ok(await panel.getByRole('button', { name: /Test again in/ }).isDisabled())
+  console.log('PASS test receipt and cooldown')
   unavailable = true
   await panel.getByLabel('How early').selectOption('15')
   await warning.waitFor()
@@ -92,6 +100,22 @@ try {
   }
   assert.ok(delivered, 'no notification after closing the last Deen tab')
   console.log('PASS simulated Web Push displays with all Deen tabs closed')
+  for (const [key, title, expected] of [[tag, 'Repeated prayer', false], ['prayer-test', 'Test one', true], ['prayer-test', 'Test two', true]]) {
+    await session.send('ServiceWorker.deliverPushMessage', {
+      origin, registrationId, data: JSON.stringify({ title, tag: key, url: '/prayer' }),
+    })
+    let alert
+    for (let n = 0; n < 25 && alert === undefined; n++) {
+      await blank.waitForTimeout(200)
+      const worker = context.serviceWorkers().find(w => w.url() === origin + '/sw.js')
+      if (worker) alert = await worker.evaluate(async ({ key, title }) => {
+        const notes = await self.registration.getNotifications({ tag: key })
+        return notes.find(note => note.title === title)?.renotify
+      }, { key, title })
+    }
+    assert.equal(alert, expected, title)
+  }
+  console.log('PASS manual tests alert again while duplicate prayers remain quiet')
 } finally {
   await browser.close()
 }

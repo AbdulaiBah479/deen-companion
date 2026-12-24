@@ -232,7 +232,7 @@ export default function PrayerPage() {
             <div className="text-sm opacity-80 mt-1">Sunrise {clean(times.sunrise)}</div>
           </div>
 
-          <PrayerAlarms times={times} timeZone={tz} />
+          <PrayerAlarms />
 
           <PushReminders place={place} method={method} />
           <NotificationCheckup />

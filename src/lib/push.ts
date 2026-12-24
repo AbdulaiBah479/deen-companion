@@ -249,7 +249,7 @@ export async function getReminder(endpoint: string): Promise<Reminder | null> {
 export async function sendTo(r: Reminder, message: ReturnType<typeof messageFor>): Promise<'sent' | 'gone' | 'failed' | 'retry'> {
   try {
     const details = webpush.generateRequestDetails(r.sub, JSON.stringify(message), {
-      TTL: 3600,
+      TTL: message.tag === 'prayer-test' ? 60 : 3600,
       urgency: 'high',
       vapidDetails: { subject: process.env.VAPID_SUBJECT || 'mailto:admin@example.com', publicKey: process.env.VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! },
     })

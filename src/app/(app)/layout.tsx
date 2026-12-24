@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { AlarmProvider } from '@/components/PrayerAlarms'
 import AppNav from '@/components/AppNav'
 import InstallBanner from '@/components/InstallApp'
 import LocationPrompt from '@/components/LocationPrompt'
@@ -9,6 +10,7 @@ import AudioProvider from '@/lib/audio'
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AudioProvider>
+      <AlarmProvider>
       <a href="#main" className="skip-link">Skip to the content</a>
       <Suspense fallback={<div className="h-14 bg-white border-b border-gray-200" />}>
         <AppNav />
@@ -24,6 +26,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <MiniPlayer />
       </Suspense>
+      </AlarmProvider>
     </AudioProvider>
   )
 }

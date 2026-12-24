@@ -73,19 +73,6 @@ export default function NotificationCheckup() {
     if (open && !items) void run()
   }, [open, items, run])
 
-  async function sendTest() {
-    setMsg('')
-    try {
-      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
-      if (!sub) throw new Error('Reminders are not switched on in this browser yet.')
-      const r = await fetch('/api/push/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) })
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d.error || 'The test was not accepted.')
-      setMsg('A test notification was sent. If it does not appear within a minute, follow the advice above.')
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Could not send a test.')
-    }
-  }
   function fix() {
     setMsg('Signing this device up again…')
     window.dispatchEvent(new Event('deen:push-resync'))
@@ -115,7 +102,6 @@ export default function NotificationCheckup() {
               <div className="flex flex-wrap gap-2">
                 {needsFix && <button type="button" onClick={fix} className="rounded-lg bg-[#0F766E] text-white px-3 py-1.5 text-sm font-semibold">Fix it</button>}
                 <button type="button" onClick={() => void run()} disabled={busy} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-50">Check again</button>
-                {items.some((i) => i.id === 'subscribed') && <button type="button" onClick={() => void sendTest()} className="rounded-lg border border-[#0F766E] text-[#0F766E] px-3 py-1.5 text-sm font-semibold">Send a test now</button>}
               </div>
             </>
           )}

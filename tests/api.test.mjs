@@ -245,9 +245,11 @@ ok('validation: oversize message -> 400', (await askPatient('a'.repeat(2500))).s
   const w1 = await fetch(APP + '/api/where', { headers: { 'x-vercel-ip-latitude': '8.4657', 'x-vercel-ip-longitude': '-13.2317', 'x-vercel-ip-city': 'Freetown', 'x-vercel-ip-country': 'SL' } })
   const w1j = await w1.json()
   ok('/api/where gives a rounded, named position (about 10 km) from the headers', w1.status === 200 && w1j.lat === 8.5 && w1j.lng === -13.2 && w1j.name === 'Freetown, SL', JSON.stringify(w1j))
-  ok('service worker never caches the position lookup', sw.includes('where)'))
+  const privateRoutes = sw.match(/const PRIVATE = .*?=> \/(.+)\/\.test\(path\)/)?.[1]
+  const bypass = privateRoutes ? new RegExp(privateRoutes) : null
+  ok('service worker never caches the position lookup', bypass?.test('/api/where') && sw.includes('PRIVATE(url.pathname)'))
   ok('service worker is the v5 offline-capable one', sw.includes("'deen-v5'") && sw.includes("caches.match('/offline')"))
-  ok('service worker never saves private pages (admin, scheduler, reports, reminders, AI) on a device', sw.includes('const PRIVATE') && sw.includes('PRIVATE(url.pathname)') && sw.includes('(admin|cron|push|report|ai|where)'))
+  ok('service worker never saves private pages (admin, scheduler, reports, reminders, AI) on a device', sw.includes('PRIVATE(url.pathname)') && ['/admin','/api/admin/overview','/api/cron','/api/push/status','/api/report','/api/ai','/api/account','/login','/signup','/auth/callback'].every(path => bypass?.test(path)) && !bypass?.test('/quran/1'))
   ok('security.txt is published', (await get('/.well-known/security.txt')).status === 200)
 }
 
@@ -336,6 +338,8 @@ ok('validation: oversize message -> 400', (await askPatient('a'.repeat(2500))).s
   const before = (await pushStats()).count
   const test1 = await post('/api/push/test', { endpoint: a.endpoint })
   ok('reminders: the test button sends one message to that device', test1.status === 200 && (await pushStats()).count === before + 1)
+  const duplicateTest = await post('/api/push/test', { endpoint: a.endpoint })
+  ok('reminders: a repeated test is throttled per device', duplicateTest.status === 429 && (await pushStats()).count === before + 1)
   ok('reminders: the test button refuses unknown or foreign addresses', (await post('/api/push/test', { endpoint: LLM + '/push/never-subscribed' })).status === 404 && (await post('/api/push/test', { endpoint: 'https://evil.example/x' })).status === 400)
 
   // switching off

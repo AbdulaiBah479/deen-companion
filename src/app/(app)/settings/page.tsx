@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { DeviceSettings } from '@/components/DeviceTools'
 import { InstallCard } from '@/components/InstallApp'
 import LangSelect from '@/components/LangSelect'
 import OfflineAudioManager from '@/components/OfflineAudioManager'
@@ -149,7 +150,7 @@ export default function SettingsPage() {
   return (
     <div>
       <h1 className="text-2xl font-black text-[#0F766E] mb-4">Settings</h1>
-      <div className="mb-4"><InstallCard /></div>
+      <DeviceSettings><InstallCard /></DeviceSettings>
 
       <section id="device-location" className={section + ' scroll-mt-24'}>
         <h2 className="font-bold mb-2">Location on this device</h2>
@@ -188,8 +189,9 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className={section}>
-        <h2 className="font-bold mb-1">On-device AI</h2>
+      <details className={section}>
+        <summary className="font-bold cursor-pointer py-2">Advanced settings</summary>
+        <h2 className="font-bold mt-3 mb-1">On-device AI</h2>
         <p className="text-sm text-gray-500 mb-3">
           Run an open-source AI model inside your browser. It has no usage limit and your questions never leave your device. It needs a one-time download and a recent browser with WebGPU; smaller models are less capable than cloud AI.
         </p>
@@ -225,7 +227,7 @@ export default function SettingsPage() {
             {aiMsg && <p className="text-sm text-[#0F766E]">{aiMsg}</p>}
           </div>
         )}
-      </section>
+      </details>
 
       <section className={section}>
         <h2 className="font-bold mb-2">Reading comfort</h2>
@@ -240,13 +242,9 @@ export default function SettingsPage() {
         </label>
       </section>
 
-      <section className={section}>
+      {supabaseConfigured() && <section className={section}>
         <h2 className="font-bold mb-2">Account &amp; sync</h2>
-        {!supabaseConfigured() ? (
-          <p className="text-sm text-gray-600">
-            Cloud sync is not set up on this copy of the app, so your progress stays on this device. Use backup below to move it.
-          </p>
-        ) : sync.state === 'signed-out' || sync.state === 'off' ? (
+        {sync.state === 'signed-out' || sync.state === 'off' ? (
           <p className="text-sm text-gray-600">
             <Link href="/login" className="text-[#0F766E] font-semibold">
               Sign in
@@ -285,7 +283,7 @@ export default function SettingsPage() {
             )}
           </div>
         )}
-      </section>
+      </section>}
 
       <section className={section}>
         <h2 className="font-bold mb-2">Offline</h2>

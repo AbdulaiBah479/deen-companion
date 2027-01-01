@@ -470,7 +470,7 @@ await ev('localStorage.removeItem("deen:prefs")')
 
 // ---------- Home ----------
 await goto('/dashboard'); await waitFor('/ayah of the day/i.test(document.body.innerText)', 25000)
-t('home: Ayah of the day card with listen/share/explain', /ayah of the day/i.test(await text()) && /Listen/.test(await text()) && /Share/.test(await text()))
+t('home: Ayah of the day card with listen and share', /ayah of the day/i.test(await text()) && /Listen/.test(await text()) && /Share/.test(await text()))
 await waitFor('/next prayer/i.test(document.body.innerText)', 45000)
 t('home: next-prayer countdown', /next prayer/i.test(await text()) && /in (\d+h )?\d+m/.test(await text()))
 await clickText('Share'); await waitFor('!!document.querySelector("img[data-testid=share-card]")', 20000)
@@ -682,7 +682,7 @@ t('ease: a menu search with no match says what to try', !!(await ev('!!document.
 
 // ============================ v3: AI status & resilience in the UI ============================
 await goto('/companion'); await waitFor('/Cloud AI ready/.test(document.body.innerText)', 20000)
-t('companion: status badge shows cloud AI is ready', /Cloud AI ready \(1\/1\)/.test(await text()))
+t('companion: status badge shows cloud AI is ready', /Cloud AI ready/.test(await text()))
 await setInput('input[aria-label="Your question"]', 'FORCE429 what is zakat'); await clickText('Send'); await waitFor('/Sources only/.test(document.body.innerText)', 30000)
 t('companion: when quota is exhausted the user still gets sourced content, clearly labelled', /Sources only — no AI model answered/.test(await text()) && /sources found/i.test(await text()))
 await waitFor('/resting/.test(document.body.innerText)', 15000)
@@ -694,11 +694,11 @@ await goto('/companion'); await waitFor('/Cloud AI ready/.test(document.body.inn
 await setInput('input[aria-label="Your question"]', 'is zakat obligatory on savings'); await clickText('Send'); await waitFor('/AI answer/.test(document.body.innerText)', 30000)
 // A new chat asking the same standalone question is answered from the cache (conversations with history are never cached).
 await goto('/companion'); await waitFor('/Cloud AI ready/.test(document.body.innerText)', 20000)
-await setInput('input[aria-label="Your question"]', 'Is zakat obligatory on savings?'); await clickText('Send'); await waitFor('/saved — no tokens used/.test(document.body.innerText)', 30000)
-t('companion: asking the same thing again is free (answer cache)', /saved — no tokens used/.test(await text()))
+await setInput('input[aria-label="Your question"]', 'Is zakat obligatory on savings?'); await clickText('Send'); await waitFor('/Saved AI answer/.test(document.body.innerText)', 30000)
+t('companion: asking the same thing again is free (answer cache)', /Saved AI answer/.test(await text()))
 
 // ============================ v3: on-device AI settings ============================
-await goto('/settings'); await waitFor('/On-device AI/.test(document.body.innerText)', 10000); await sleep(1200)
+await goto('/settings'); await clickText('Advanced settings'); await waitFor('/On-device AI/.test(document.body.innerText)', 10000); await sleep(1200)
 t('settings: on-device AI section explains itself and reports device support honestly', /On-device AI/.test(await text()) && /(Not available here|Fast|Balanced)/.test(await text()))
 t('settings: appearance section present', /Appearance/.test(await text()) && (await ev('document.querySelectorAll("input[type=range]").length')) === 2)
 
@@ -894,9 +894,9 @@ t('library: a Women in Islam shelf lists the mothers of the believers and other 
 // ============================ Support, sponsors, how a gift reaches people ============================
 await goto('/support'); await waitFor('!!document.querySelector("[data-testid=ledger]")', 20000)
 t('support: the page says it is sadaqah not zakat, shows a public ledger, and lists the promises (no ads in worship screens)', /not zakat/i.test(await text()) && /Where the money goes/.test(await text()) && /No ads or sponsor banners inside the Quran/.test(await text()))
-t('support: with no giving link set it says giving is not open yet instead of showing a dead button', !!(await ev('!!document.querySelector("[data-testid=support-soon], [data-testid=support-give]")')))
-await goto('/sponsor'); await waitFor('/The rules/.test(document.body.innerText)', 15000)
-t('sponsor: businesses can read the rules (halal only, labelled, never in worship screens, no tracking)', /Halal businesses/.test(await text()) && /Always labelled/.test(await text()) && /Never inside worship screens/.test(await text()))
+t('support: shows contact guidance or an active giving link', !!(await ev('!!document.querySelector("[data-testid=support-soon], [data-testid=support-give]")')))
+await goto('/sponsor'); await waitFor('location.pathname==="/donate"', 15000)
+t('sponsor: old links point to Giving', await ev('location.pathname==="/donate" && !document.querySelector("a[href*=sponsor]")'))
 await goto('/zakat'); await waitFor('document.querySelectorAll("[data-testid=cause-howused]").length>=6', 25000)
 t('zakat: it explains how a gift reaches people (the charity own site, no share taken, its receipt) and each cause has a How it is used box', /takes no share/i.test(await ev('document.querySelector("[data-testid=how-gift-reaches]").textContent')) && (await ev('document.querySelectorAll("[data-testid=cause-howused]").length')) >= 6)
 
@@ -1347,7 +1347,7 @@ const plain = await ev('navigator.serviceWorker.ready.then(r=>r.getNotifications
 t('reminders: a plain-text push still shows something sensible', plain === true)
 
 // The notification checkup: says in plain words what is wrong, and never just stays silent.
-await goto('/prayer'); await waitFor('!!document.querySelector("[data-testid=notification-checkup]")', 25000)
+await goto('/prayer'); await clickText('Reminder help'); await waitFor('!!document.querySelector("[data-testid=notification-checkup]")', 25000)
 t('checkup: the Prayer page has "Not getting notifications?"', /Not getting notifications\?/.test(await ev('document.querySelector("[data-testid=notification-checkup]").innerText')))
 await clickText('Not getting notifications?'); await waitFor('!!document.querySelector("[data-testid=checkup-list]")', 20000)
 const cu = await ev('document.querySelector("[data-testid=notification-checkup]").innerText')
@@ -1537,16 +1537,16 @@ t('admin: signing out closes it again', !(await ev('document.cookie.includes("de
 await goto('/more'); await waitFor('/Recite/.test(document.body.innerText)', 10000)
 const moreText = await text()
 t('more: lists the new features', ['Recite', 'Create a Reel', 'Khatam Planner', 'Daily Deeds', 'Islamic Calendar', 'Hajj, Umrah'].every((x) => moreText.includes(x)))
-await goto('/dashboard'); await waitFor('/Khatam planner/.test(document.body.innerText)', 15000)
-t('home: tiles for Recite, Khatam planner and Calendar', /Recite/.test(await text()) && /Khatam planner/.test(await text()) && /Calendar/.test(await text()))
+await goto('/dashboard'); await waitFor('!!document.querySelector("[data-testid=shortcuts]")', 15000)
+t('home: eight shortcuts, with secondary tools in More', await ev('document.querySelectorAll("[data-testid=shortcuts] a").length===8') && !/Khatam planner/i.test(await text()) && /Khatam Planner/.test(moreText))
 
 // ---------- Auth forms ----------
 await goto('/login'); await sleep(500)
-t('login: without Supabase keys the page says accounts are not switched on and offers the app', /not switched on/i.test(await text()) && (await ev('!!document.querySelector("a[href=\\"/dashboard\\"]")')) && !(await ev('!!document.querySelector("form")')))
+t('login: when accounts are disabled the app offers guest access', /Continue without signing in/i.test(await text()) && (await ev('!!document.querySelector("a[href=\\"/dashboard\\"]")')) && !(await ev('!!document.querySelector("form")')))
 
 // ---------- PWA / nav ----------
 await goto('/dashboard')
-t('nav: 6 tabs present', (await ev('document.querySelectorAll("nav a").length')) >= 6)
+t('nav: five main tabs', await ev('[...document.querySelectorAll("nav[aria-label=Main]")].every(n=>n.querySelectorAll("a").length===5)'))
 await goto('/settings'); await waitFor('!!document.querySelector("[data-testid=install-card]")', 20000)
 t('install: Settings has an Install card that explains how to install on this device', /Install the app/.test(await text()) && /How to install on this device|Install now|is installed/.test(await text()))
 const canInstallNow = /Install now/.test(await text())

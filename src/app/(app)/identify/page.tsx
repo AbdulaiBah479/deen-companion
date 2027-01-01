@@ -172,8 +172,7 @@ export default function IdentifyPage() {
           )
         ) : (
           <p className="text-sm text-gray-600">
-            Live listening needs Chrome or Edge. You can still record a clip below (needs a free <code>GROQ_API_KEY</code> on the
-            server) or type/paste Arabic text.
+            For live listening, use Chrome or Edge. You can also type or paste Arabic text.
           </p>
         )}
 

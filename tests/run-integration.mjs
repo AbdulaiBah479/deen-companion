@@ -70,6 +70,11 @@ if (!(await waitFor(APP_URL))) {
   process.exit(2)
 }
 
+if (process.argv.includes('--public-ui')) {
+  const code = await run('Public screens', ['tests/public-ui.mjs'], { APP_URL })
+  cleanup()
+  process.exit(code)
+}
 if (process.argv.includes('--reminders')) {
   const code = await run('Reminder settings', ['tests/reminder-settings.mjs'], { APP_URL })
   cleanup()

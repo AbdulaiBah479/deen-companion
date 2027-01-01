@@ -40,7 +40,7 @@ export default function SupportPage() {
             Support the app ↗
           </a>
         ) : (
-          data !== undefined && <p className="text-sm text-gray-600 mt-1" data-testid="support-soon">Giving is not open yet. Please check back soon, in shā’ Allāh.</p>
+          data !== undefined && <p className="text-sm text-gray-600 mt-1" data-testid="support-soon">For support enquiries, <Link href="/donate#support-deen" className="underline">contact Deen</Link>.</p>
         )}
         <ul className="mt-3 text-xs text-gray-600 space-y-1 list-disc pl-5">
           <li>You give on the donation service’s own page. This app never sees your card or bank details.</li>
@@ -98,10 +98,8 @@ export default function SupportPage() {
         <h2 className="font-bold text-base">Our promises</h2>
         <ul className="mt-2 list-disc pl-5 space-y-1">
           <li>No ads or sponsor banners inside the Quran, prayer times, duas, ruqyah, hadith or any worship screen.</li>
-          <li>A sponsor, if there is one, is always labelled “Sponsored”, appears only on the home and More pages, and never tracks you.</li>
           <li>We never sell your data. See the <Link href="/legal/privacy" className="underline text-[#0F766E]">privacy page</Link>.</li>
         </ul>
-        <p className="mt-3">Are you a business or a mosque that would like to sponsor? <Link href="/sponsor" className="underline text-[#0F766E] font-semibold">Read how sponsoring works</Link>.</p>
       </section>
     </div>
   )

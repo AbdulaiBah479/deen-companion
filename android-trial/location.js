@@ -13,6 +13,16 @@
       event.preventDefault()
     })
     function cityOption() {
+      const unified = !!document.querySelector('[data-deen-navigation="unified"]')
+      if (unified !== !!window.deenOpenTool) {
+        if (unified) {
+          window.deenOpenTool = tool => {
+            if (tool === 'alarms' || tool === 'reminders') port.postMessage('open:' + tool)
+          }
+        } else delete window.deenOpenTool
+        window.dispatchEvent(new CustomEvent('deen:tools-ready'))
+        port.postMessage(unified ? 'nav:unified' : 'nav:classic')
+      }
       const box = document.querySelector('[data-testid="location-prompt"]')
       if (!box || box.querySelector('[data-alarm-city]')) return
       const button = document.createElement('button')

@@ -32,6 +32,17 @@ final class CompanionWeb extends FrameLayout {
                 locationPort=pair[0];
                 locationPort.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
                     @Override public void onMessage(WebMessagePort port,WebMessage message){
+                        if(port!=locationPort || !Site.internal(browser.getUrl()))return;
+                        String command=message.getData();
+                        if("nav:unified".equals(command) || "nav:classic".equals(command)){
+                            app.unified="nav:unified".equals(command);
+                            app.updateNavigation();
+                            return;
+                        }
+                        if(trusted() && ("open:alarms".equals(command) || "open:reminders".equals(command))){
+                            app.select("open:alarms".equals(command)?1:2);
+                            return;
+                        }
                         if(port==locationPort && "city".equals(message.getData())){
                             offerCity(port);
                             return;
@@ -137,6 +148,8 @@ final class CompanionWeb extends FrameLayout {
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,Bitmap icon){
+                app.unified=false;
+                app.updateNavigation();
                 backups.cancel();
                 if(locationPort!=null){locationPort.close();locationPort=null;}
                 if(!Site.internal(url)){v.stopLoading();return;}

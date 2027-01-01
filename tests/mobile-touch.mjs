@@ -35,15 +35,15 @@ for (const [name, engine, options] of [
       await page.reload()
       await page.getByRole('button', { name: /Count SubhanAllah, 1 of 33/ }).waitFor()
     })
-    await check('AI and More tabs after reload', async () => {
-      for (const [path, heading] of [['/companion', 'AI Islamic Companion'], ['/more', 'Everything else']]) {
-        await page.locator(`nav a[href="${path}"]:visible`).tap()
+    await check('Prayer and More tabs after reload', async () => {
+      for (const [path, heading] of [['/prayer', 'Prayer Times'], ['/more', 'Everything else']]) {
+        await page.locator(`nav[aria-label=Main] a[href="${path}"]:visible`).tap()
         await page.waitForURL(base + path)
         await page.getByRole('heading', { name: heading, exact: true }).waitFor()
       }
       await page.getByRole('searchbox', { name: 'Find a tool or page' }).fill('Qibla')
       await page.getByTestId('more-tile').filter({hasText: 'Qibla'}).first().waitFor()
-      await page.locator('nav a[href="/quran"]:visible').tap()
+      await page.locator('nav[aria-label=Main] a[href="/quran"]:visible').tap()
       await page.waitForURL(base + '/quran')
     })
     await check('bookmark survives reload', async () => {

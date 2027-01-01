@@ -65,7 +65,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     setMailProblem(false)
 
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      setError('Accounts are not configured yet. Add your Supabase keys to .env.local.')
+      setError('Continue on this device without signing in.')
       return
     }
 
@@ -122,7 +122,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         // Tell the owner (a count only, no e-mail address) so it is fixed without anyone having to report it.
         void fetch('/api/account/signup-problem', { method: 'POST' }).catch(() => {})
       }
-      setError(mailProblem ? 'We could not send your confirmation e-mail just now. The owner has been told. Please try again later, or use the app without an account for now: everything still works and is saved on this device.' : m || 'Something went wrong')
+      setError(mailProblem ? 'We could not send your confirmation e-mail just now. Please try again later, or use the app without an account for now: everything still works and is saved on this device.' : m || 'Something went wrong')
     } finally {
       setBusy(false)
     }
@@ -138,8 +138,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <Link href="/" className="block font-black text-xl">
             ☪ <span className="text-[#0F766E]">Deen</span> <span className="text-gold">Companion</span>
           </Link>
-          <h1 className="text-xl font-bold">Accounts are not switched on yet</h1>
-          <p className="text-sm text-gray-600">You don’t need one. Everything works now, and your progress is saved safely on this phone. When accounts open you will be able to keep it in sync across devices.</p>
+          <h1 className="text-xl font-bold">Continue without signing in</h1>
+          <p className="text-sm text-gray-600">Your progress is saved on this device. Use Settings to back it up.</p>
           <Link href="/dashboard" className="block w-full py-3 rounded-xl bg-[#0F766E] text-white font-semibold">
             Open the app
           </Link>

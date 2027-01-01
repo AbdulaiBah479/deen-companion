@@ -34,9 +34,9 @@ const SUGGESTIONS = [
 
 const MODE_LABEL: Record<string, string> = {
   llm: 'AI answer',
-  cache: 'AI answer (saved — no tokens used)',
+  cache: 'Saved AI answer',
   sources: 'Sources only — no AI model answered',
-  device: 'On-device AI (private, no quota)',
+  device: 'On-device AI',
   care: 'A caring reply — no AI model was used',
 }
 
@@ -182,9 +182,9 @@ function Companion() {
             : !status
               ? 'Checking AI…'
               : status.configured === 0
-                ? 'No cloud AI connected — answers use sources'
+                ? 'Answers use Quran and hadith sources'
                 : healthy > 0
-                  ? `☁️ Cloud AI ready (${healthy}/${status.configured})`
+                  ? 'Cloud AI ready'
                   : '⏳ Cloud AI is resting — answers use sources'}
         </span>
         {gpu?.ok && (
@@ -246,7 +246,7 @@ function Companion() {
                 ))}
               </div>
             )}
-            {m.role === 'ai' && m.mode && <p className="text-[10px] text-gray-500 mt-1">{MODE_LABEL[m.mode]}{m.provider ? ` · ${m.provider}` : ''}</p>}
+            {m.role === 'ai' && m.mode && <p className="text-[10px] text-gray-500 mt-1">{MODE_LABEL[m.mode]}</p>}
             {m.role === 'ai' && m.text && !m.pending && <AnswerActions text={m.text} question={m.question} lang={lang} canRate={m.mode === 'llm' || m.mode === 'cache' || m.mode === 'device'} />}
             {m.role === 'ai' && i === messages.length - 1 && !busy && !m.pending && m.followUps && m.followUps.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="Suggested next questions">

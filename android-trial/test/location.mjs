@@ -5,10 +5,12 @@ let connect, live, expire, id, link
 const sent = []
 const port = {postMessage(value){ sent.push(value); id = Number(value) }}
 const geo = {getCurrentPosition(success){ live = success }}
-const document = {querySelector:()=>({querySelector:()=>null, appendChild(el){link=el}}),createElement:()=>({style:{},dataset:{}})}
+let unified=false
+const document = {querySelector:selector=>selector.includes('navigation')?unified:({querySelector:()=>null, appendChild(el){link=el}}),createElement:()=>({style:{},dataset:{}})}
 const saved = new Map()
 const localStorage={setItem:(k,v)=>saved.set(k,JSON.parse(v))}
-class MutationObserver {observe(){}}
+let refresh
+class MutationObserver {constructor(fn){refresh=fn} observe(){}}
 class CustomEvent {}
 let backup
 const window = {addEventListener(name,fn){if(name==='message')connect=fn;else if(name==='deen:backup')backup=fn},removeEventListener(){}}
@@ -38,6 +40,16 @@ document.hidden=true
 request();fix(1000);expire()
 assert.deepEqual(results,[42,3,44,3])
 window.dispatchEvent=()=>{}
+unified=true
+refresh()
+window.deenOpenTool('alarms')
+window.deenOpenTool('reminders')
+window.deenOpenTool('admin')
+assert.deepEqual(sent.slice(-3),['nav:unified','open:alarms','open:reminders'])
+unified=false
+refresh()
+assert.equal(window.deenOpenTool,undefined)
+assert.equal(sent.pop(),'nav:classic')
 window.location={reload(){}}
 document.hidden=false
 request()

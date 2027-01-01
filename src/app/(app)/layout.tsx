@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { AlarmProvider } from '@/components/PrayerAlarms'
+import { BrowserOnly } from '@/components/DeviceTools'
 import AppNav from '@/components/AppNav'
 import InstallBanner from '@/components/InstallApp'
 import LocationPrompt from '@/components/LocationPrompt'
@@ -16,13 +17,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <AppNav />
       </Suspense>
       <main id="main" tabIndex={-1} className="flex-1 w-full max-w-3xl mx-auto px-4 py-6 pb-36 md:pb-24 outline-none">
-        <InstallBanner />
+        <BrowserOnly><InstallBanner /></BrowserOnly>
         {children}
       </main>
       <Suspense fallback={null}>
         <LocationPrompt />
       </Suspense>
-      <PushTick />
+      <BrowserOnly><PushTick /></BrowserOnly>
       <Suspense fallback={null}>
         <MiniPlayer />
       </Suspense>

@@ -54,9 +54,9 @@ export default function LecturesPage() {
 
       {data && !data.configured && (
         <div className="bg-white border border-gray-200 rounded-2xl p-5" data-testid="lectures-unconfigured">
-          <p className="font-semibold mb-1">Lectures are turned off.</p>
+          <p className="font-semibold mb-1">No lectures available today.</p>
           <p className="text-sm text-gray-600">
-            Lectures are switched off for this app. The owner can turn them on by listing channels in <code>LECTURE_CHANNELS</code> (see <code>.env.example</code>).
+            You can still explore the books and lessons in More.
           </p>
         </div>
       )}

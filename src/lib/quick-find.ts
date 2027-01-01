@@ -79,6 +79,7 @@ export function quickFind(query: string, limit = 8): Hit[] {
   // Pages
   const words = q.split(' ')
   for (const [path, p] of Object.entries(PAGES)) {
+    if (path === '/sponsor') continue
     const title = fold(p.title)
     const kw = fold((p.keywords ?? []).join(' '))
     const desc = fold(p.description)

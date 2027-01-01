@@ -2,42 +2,34 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ReminderBell } from '@/components/DeviceTools'
 import QuickFind from '@/components/QuickFind'
 
 const LINKS = [
   { href: '/dashboard', label: 'Home', icon: '🏠' },
   { href: '/quran', label: 'Quran', icon: '📖' },
-  { href: '/reels', label: 'Reels', icon: '▶️' },
+  { href: '/prayer', label: 'Prayer', icon: '🕌' },
   { href: '/learn', label: 'Learn', icon: '🎓' },
-  { href: '/companion', label: 'AI', icon: '🤖' },
   { href: '/more', label: 'More', icon: '✨' },
-]
-
-// Pages reachable from the More hub should keep "More" highlighted.
-const MORE_PREFIXES = [
-  '/more', '/dhikr', '/duas', '/names', '/qibla', '/zakat', '/quiz', '/flashcards',
-  '/hifz', '/stories', '/games', '/ramadan', '/donate',
-  '/identify', '/search', '/mosques', '/settings', '/prayer', '/hadith',
-  '/recite', '/goals', '/habits', '/calendar', '/guides', '/library', '/lectures', '/heritage', '/legal',
 ]
 
 export default function AppNav() {
   const pathname = usePathname()
   const isActive = (href: string) =>
     href === '/more'
-      ? MORE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
+      ? !LINKS.slice(0, -1).some(({ href: path }) => pathname === path || pathname.startsWith(path + '/'))
       : pathname === href || pathname.startsWith(href + '/')
 
   return (
     <>
-      <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <Link href="/" className="font-black text-lg flex items-center gap-1">
+      <header data-deen-navigation="unified" className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <Link href="/dashboard" className="font-black text-base sm:text-lg flex items-center gap-1">
           <span>☪</span>
           <span className="text-[#0F766E]">Deen</span>
           <span className="text-gold">Companion</span>
         </Link>
         <div className="flex items-center gap-1">
-        <nav className="hidden md:flex gap-1" aria-label="Main">
+        <nav className="hidden lg:flex gap-1" aria-label="Main">
           {LINKS.map((l) => (
             <Link
               key={l.href}
@@ -51,11 +43,12 @@ export default function AppNav() {
             </Link>
           ))}
         </nav>
+        {pathname === '/dashboard' && <ReminderBell />}
         <QuickFind />
         </div>
       </header>
 
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 grid grid-cols-6 z-40 pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 grid grid-cols-5 z-40 pb-[env(safe-area-inset-bottom)]">
         {LINKS.map((l) => (
           <Link
             key={l.href}

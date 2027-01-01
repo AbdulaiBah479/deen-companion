@@ -27,7 +27,7 @@ ok('results are limited and never repeat an address', (() => { const r = quickFi
 ok('the best match comes first', top('prayer') === '/prayer' && top('quran') === '/quran')
 ok('every result has a title, a line of detail and a real address', [...SUGGESTED, ...Object.keys(PAGES)].every((p) => quickFind('').concat(quickFind(PAGES[p]?.title ?? p)).every((h) => h.title && h.subtitle && h.href.startsWith('/') && !missing(h.href.split('#')[0]))))
 ok('all 114 surahs can be found by number and by name', STATIC_SURAHS.every((s) => has(String(s.id), `/quran/${s.id}`) && has(s.name_simple, `/quran/${s.id}`)), STATIC_SURAHS.filter((s) => !has(s.name_simple, `/quran/${s.id}`)).map((s) => s.name_simple).join(', '))
-ok('every page of the app can be found by its own title', Object.entries(PAGES).every(([p, m]) => has(m.title, p)), Object.entries(PAGES).filter(([p, m]) => !has(m.title, p)).map(([p]) => p).join(', '))
+ok('public tools are searchable and sponsorship is hidden', !has('Sponsors','/sponsor') && Object.entries(PAGES).every(([p,m])=>p==='/sponsor' || has(m.title,p)))
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)

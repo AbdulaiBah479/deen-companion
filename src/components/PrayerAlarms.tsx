@@ -1,5 +1,7 @@
 'use client'
 
+import { useDeviceTools } from '@/components/DeviceTools'
+
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { ADHANS, DEFAULT_ALARMS, LEAD_CHOICES, adhanById, cleanAlarms, secondsNowIn, upcomingAlarms, type AlarmSettings, type DayTimes, type Mode } from '@/lib/adhan'
 import { PRAYER_NAMES } from '@/lib/prayer'
@@ -35,6 +37,7 @@ const Controls = createContext<{
 } | null>(null)
 
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
+  const device = useDeviceTools()
   const [place, , ready] = useStored<Place>('deen:place', DEFAULT_PLACE)
   const [method] = useStored('deen:method', 2)
   const [times, setTimes] = useState<DayTimes | null>(null)
@@ -83,7 +86,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   )
 
   useEffect(() => {
-    if (!ready || !s.on) return
+    if (device || !ready || !s.on) return
     let active = true
     let pending = false
     let day = ''
@@ -118,12 +121,12 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('online', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [ready, place, method, timeZone, s.on])
+  }, [device, ready, place, method, timeZone, s.on])
 
   // Schedule every alarm in the next 24 hours; schedule again whenever the times or the settings change.
   const sig = JSON.stringify([times, s, timeZone])
   useEffect(() => {
-    if (!times || !s.on) return
+    if (device || !times || !s.on) return
     const alarms = upcomingAlarms(times, secondsNowIn(timeZone), s)
     const start = Date.now()
     const ids = alarms.map((al) =>
@@ -140,7 +143,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     )
     return () => ids.forEach((id) => window.clearTimeout(id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig])
+  }, [sig, device])
   useEffect(() => stopSound, [stopSound])
 
   // Keep the chosen adhan on the device so it plays without internet.
@@ -264,7 +267,9 @@ export default function PrayerAlarms() {
               <input type="range" min={0.2} max={1} step={0.1} value={s.volume} onChange={(e) => set({ volume: Number(e.target.value) })} className="flex-1" aria-label="Adhan volume" />
             </label>
             <div className="flex gap-2">
-              <button onClick={() => testSound()} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold">▶ Test the adhan</button>
+              <details><summary className="cursor-pointer py-2 font-semibold">Sound test</summary>
+                <button onClick={() => testSound()} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold">▶ Test the adhan</button>
+              </details>
               {ringing && <button onClick={stopSound} className="px-3 py-1.5 rounded-lg border border-gray-300">Stop</button>}
             </div>
             <p className="text-xs text-gray-500">

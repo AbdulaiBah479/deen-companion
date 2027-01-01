@@ -75,7 +75,7 @@ export default function DonatePage() {
       </nav>
       <CharityGifts />
       <section id="support-deen" className="rounded-2xl border border-[#D4AF37]/50 bg-amber-50/60 p-4" aria-label="Support the app" data-testid="donate-support">
-        <h2 className="font-bold">Help keep Deen Companion free</h2>
+        <h2 className="font-bold">Support Deen</h2>
         <p className="text-sm text-gray-700 mt-1">
           Support for Deen helps cover hosting and running costs. Donations to the charities above go directly to those organizations.
         </p>
@@ -87,9 +87,6 @@ export default function DonatePage() {
           )}
           <Link href="/support" className="flex-1 text-center py-3 rounded-xl border border-[#0F766E] text-[#0F766E] font-semibold">
             Where the money goes
-          </Link>
-          <Link href="/sponsor" className="flex-1 text-center py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold">
-            Sponsor the app
           </Link>
         </div>
         {!donateUrl && process.env.NEXT_PUBLIC_CONTACT_EMAIL && (
@@ -106,7 +103,7 @@ export default function DonatePage() {
       </section>
 
       <section id="journal" aria-label="Sadaqah journal">
-        <h2 className="text-lg font-bold text-[#0F766E] mb-2">Sadaqah journal</h2>
+        <h2 className="text-lg font-bold text-[#0F766E] mb-2">My Sadaqah Journal</h2>
         <form onSubmit={add} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
           <p className="text-sm text-gray-600">Record gifts you already made. Adding an entry never sends money. Entries can sync if you sign in.</p>
           <div className="flex gap-2">

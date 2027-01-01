@@ -240,14 +240,17 @@ export default function PushReminders({ place, method }: { place: Place; method:
               ))}
             </div>
           </fieldset>
-          <button onClick={test} disabled={busy || cooldown > 0} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold disabled:opacity-50">
+          <details>
+            <summary className="cursor-pointer py-2 font-semibold">Test reminder delivery</summary>
+            <button onClick={test} disabled={busy || cooldown > 0} className="px-3 py-1.5 rounded-lg border border-[#0F766E] text-[#0F766E] font-semibold disabled:opacity-50">
             {cooldown ? 'Test again in ' + cooldown + 's' : 'Send a test reminder'}
           </button>
+          </details>
         </div>
       )}
       {saved.on && syncError && (
         <div role="alert" className="text-sm mt-2">
-          Reminder changes were not saved on the server. {syncError}
+          We couldn’t save your reminder changes. Check your connection and try again.
           <button className="ml-2 underline" onClick={() => window.dispatchEvent(new Event('deen:push-resync'))}>Retry</button>
         </div>
       )}

@@ -14,7 +14,7 @@ const entry = (path: string, priority: number, changeFrequency: Entry['changeFre
 
 const HIGH = new Set(['/quran', '/prayer', '/learn', '/hadith', '/duas', '/qibla', '/rituals', '/basics'])
 const LEGAL = new Set(['/legal/privacy', '/legal/terms', '/legal/credits'])
-const NOT_LISTED = new Set(['/settings', '/report', '/reels/create', '/donate', '/library/read'])
+const NOT_LISTED = new Set(['/sponsor', '/settings', '/report', '/reels/create', '/donate', '/library/read'])
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = Object.keys(PAGES)

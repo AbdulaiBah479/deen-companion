@@ -6,6 +6,7 @@ import { methodForCountry } from '@/lib/prayer-calc'
 import { PRAYER_NAMES } from '@/lib/prayer'
 import { countdown, nextPrayerIn, secondsNowIn } from '@/lib/adhan'
 import { loadPrayerTimes } from '@/lib/prayer-source'
+import { PrayerControls } from '@/components/DeviceTools'
 import PrayerAlarms from '@/components/PrayerAlarms'
 import NotificationCheckup from '@/components/NotificationCheckup'
 import PushReminders from '@/components/PushReminders'
@@ -174,6 +175,14 @@ export default function PrayerPage() {
         </p>
       )}
 
+      <PrayerControls>
+        <PrayerAlarms />
+        <PushReminders place={place} method={method} />
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2 font-semibold text-[#0F766E]">Reminder help</summary>
+          <NotificationCheckup />
+        </details>
+      </PrayerControls>
       <form onSubmit={submitCity} className="flex gap-2 mb-2">
         <input
           value={city}
@@ -232,10 +241,7 @@ export default function PrayerPage() {
             <div className="text-sm opacity-80 mt-1">Sunrise {clean(times.sunrise)}</div>
           </div>
 
-          <PrayerAlarms />
 
-          <PushReminders place={place} method={method} />
-          <NotificationCheckup />
 
           <p className="text-sm text-gray-600 mb-2">
             Today: {count}/5 prayers marked ({today})

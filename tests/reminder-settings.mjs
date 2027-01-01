@@ -27,7 +27,7 @@ try {
   await page.goto('/prayer')
   const panel = page.getByTestId('push-reminders')
   const warning = panel.getByRole('alert')
-  await warning.getByText(/Test outage/).waitFor()
+  await warning.getByText(/save your reminder changes/).waitFor()
   unavailable = false
   await warning.getByRole('button', { name: 'Retry' }).click()
   await warning.waitFor({ state: 'hidden' })
@@ -37,6 +37,7 @@ try {
   await page.evaluate(() => {
     ServiceWorkerRegistration.prototype.getNotifications = async () => [{ tag: 'prayer-test', timestamp: Date.now() }]
   })
+  await panel.getByText('Test reminder delivery').click()
   await panel.getByRole('button', { name: 'Send a test reminder' }).click()
   await panel.getByText(/Your browser registered the test/).waitFor()
   assert.ok(await panel.getByRole('button', { name: /Test again in/ }).isDisabled())

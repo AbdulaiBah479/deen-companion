@@ -71,7 +71,7 @@ ok('an article headline is kept within the 110 characters search engines accept'
 // ── sitemap ──
 const sm = sitemap()
 const urls = sm.map((e) => e.url)
-ok('the sitemap lists the home page, every static page and no duplicates', urls.includes(SITE_URL) && Object.keys(PAGES).filter((p) => !['/settings', '/report', '/reels/create', '/donate', '/library/read'].includes(p)).every((p) => urls.includes(SITE_URL + p)) && new Set(urls).size === urls.length)
+ok('the sitemap lists the home page, every static page and no duplicates', !urls.includes(SITE_URL + '/sponsor') && urls.includes(SITE_URL) && Object.keys(PAGES).filter((p) => !['/sponsor', '/settings', '/report', '/reels/create', '/donate', '/library/read'].includes(p)).every((p) => urls.includes(SITE_URL + p)) && new Set(urls).size === urls.length)
 ok('the sitemap lists all 114 surahs, their tafsir pages and the courses', Array.from({ length: 114 }, (_, i) => i + 1).every((n) => urls.includes(`${SITE_URL}/quran/${n}`) && urls.includes(`${SITE_URL}/tafsir/${n}`)) && urls.some((u) => u.endsWith('/learn/seerah')) && urls.some((u) => u.includes('/learn/seerah/se-')))
 ok('the sitemap has over 250 pages, each with a date, a frequency and a priority between 0 and 1', sm.length > 250 && sm.every((e) => e.lastModified && e.changeFrequency && typeof e.priority === 'number' && e.priority >= 0 && e.priority <= 1), String(sm.length))
 ok('private and sign-in pages are not in the sitemap', !urls.some((u) => /\/(admin|login|signup|offline|api)(\/|$)/.test(u.replace(SITE_URL, ''))))

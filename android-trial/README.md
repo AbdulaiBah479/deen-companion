@@ -1,15 +1,19 @@
 # Deen Companion for Android
 
-Version 0.3.5 updates the native Deen Alarms package (com.abdulaibah.deen.alarms). Install as an update using the same signing key to keep native preferences. Avoid upgrading immediately before a scheduled prayer because Android reschedules alarms during an update.
+Version 0.3.6 updates the native Deen Alarms package (com.abdulaibah.deen.alarms). Install as an update using the same signing key to keep native preferences. Avoid upgrading immediately before a scheduled prayer because Android reschedules alarms during an update.
 
 The Deen tab loads https://deen-companion-six.vercel.app/dashboard in Android WebView. Online content depends on the deployed site. WebView storage is separate from Chrome and the existing WebAPK. Approximate location, camera and microphone access require consent. The Alarms, Reminders and Giving screens use local data. Payment links open externally after confirmation. Support Deen is email only.
 
 Before release, test permission denial and approval, Back navigation, offline retry, reminder destinations and cancellation of external links on a phone. Check the next scheduled prayer after updating. Verify browser-only features such as sign-in, backup import and downloads separately in WebView.
 
+## Navigation
+
+The updated dashboard has five tabs and a reminder bell. Prayer and Settings open the native controls when the matching website and Android shell are both active. Older pages retain the native tab bar so alarms and reminders remain accessible. If the site cannot load, open Alarms from the retry screen. Test this handoff with the matching deployment before wider distribution.
+
 ## Phone trial
 
-1. Open **Deen Companion** and select **Alarms**. Allow notifications and **Alarms & reminders**. The alarm volume is separate from notification volume. Start with a comfortable alarm volume.
-2. Tap **Test adhan in 30 seconds**, then lock the screen. Check that playback starts, unlock the phone if needed, and use **Stop adhan** in the notification or **Stop sound or cancel test** in the app.
+1. Open **Deen Companion** and choose **Prayer → Prayer alarms** or the fallback **Alarms** tab. Allow notifications and **Alarms & reminders**. The alarm volume is separate from notification volume. Start with a comfortable alarm volume.
+2. Open **Alarm test settings** and tap **Test adhan in 30 seconds**, then lock the screen. Check that playback starts, unlock the phone if needed, and use **Stop adhan** in the notification or **Stop adhan** in the app.
 3. Select a city or enter latitude and longitude in decimal degrees. West and south are negative. Use a location in the phone's current time zone. Update the location manually when travelling.
 4. Pick the calculation method and preview the times. Compare with the local mosque. The app uses standard Asr. Set each prayer to Off, Notification or Adhan and choose an optional early reminder. Choose one of three recordings and a playback level.
 5. Tap **Save and enable daily alarms**. Verify the next alarm. Disable overlapping browser reminders if desired. The trial never changes your existing WebAPK.

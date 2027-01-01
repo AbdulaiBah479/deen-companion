@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import SponsorSlot from '@/components/SponsorSlot'
 import { useState } from 'react'
 import { useStored } from '@/lib/storage'
 
 const ITEMS = [
+  { href: '/companion', icon: '🤖', title: 'AI Companion', desc: 'Ask a question and check the sources', kids: false },
+  { href: '/reels', icon: '▶️', title: 'Islamic Reels', desc: 'Short verses and reflections', kids: false },
   { href: '/recite', icon: '🎤', title: 'Recite', desc: 'Follow along — mistakes flagged', kids: false },
   { href: '/reels/create', icon: '🎬', title: 'Create a Reel', desc: 'Record your recitation', kids: false },
   { href: '/goals', icon: '📅', title: 'Khatam Planner', desc: 'Finish the Quran, page by page', kids: false },
@@ -46,8 +47,7 @@ const ITEMS = [
   { href: '/converter', icon: '🔁', title: 'Hijri date converter', desc: 'Hijri and Gregorian, both ways', kids: true },
   { href: '/ruqyah', icon: '🛡️', title: 'Ruqyah', desc: 'Protection & healing from the Quran and Sunnah', kids: false },
   { href: '/ramadan', icon: '🌙', title: 'Ramadan Tracker', desc: 'Fasting & Quran goals', kids: true },
-  { href: '/donate', icon: '💚', title: 'Donate & Sadaqah Journal', desc: 'Give to charity, support Deen or track gifts', kids: false },
-  { href: '/support', icon: '🤝', title: 'Support the app', desc: 'Keep it free, and see where the money goes', kids: false },
+  { href: '/donate', icon: '💚', title: 'Giving', desc: 'Give to charity, support Deen or track gifts', kids: false },
   { href: '/report', icon: '⚑', title: 'Report a problem', desc: 'A mistake, a bug, or an idea', kids: false },
   { href: '/settings', icon: '⚙️', title: 'Settings', desc: 'Language, kids mode, backup', kids: true },
 ]
@@ -55,11 +55,11 @@ const ITEMS = [
 // The tiles are grouped by what a person is trying to do, so nothing is lost in one long list. A search box narrows them as you type.
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: 'Worship every day', hrefs: ['/prayer', '/qibla', '/duas', '/dhikr', '/habits', '/ramadan', '/calendar', '/qada', '/rituals', '/ruqyah'] },
-  { title: 'The Quran and knowledge', hrefs: ['/recite', '/hifz', '/goals', '/identify', '/search', '/tafsir', '/hadith', '/khutbah', '/books', '/library', '/lectures', '/listen', '/journey', '/names'] },
+  { title: 'The Quran and knowledge', hrefs: ['/companion', '/recite', '/hifz', '/goals', '/identify', '/search', '/tafsir', '/hadith', '/khutbah', '/books', '/library', '/lectures', '/listen', '/journey', '/names'] },
   { title: 'Learn and play', hrefs: ['/basics', '/guides', '/stories', '/heritage', '/quiz', '/flashcards', '/games'] },
   { title: 'Tools for life', hrefs: ['/zakat', '/giving', '/halal', '/converter', '/baby-names', '/journal', '/mosques', '/donate'] },
-  { title: 'Together', hrefs: ['/circle', '/reels/create'] },
-  { title: 'The app', hrefs: ['/support', '/report', '/settings'] },
+  { title: 'Together', hrefs: ['/circle', '/reels', '/reels/create'] },
+  { title: 'The app', hrefs: ['/report', '/settings'] },
 ]
 
 export default function MorePage() {
@@ -76,7 +76,6 @@ export default function MorePage() {
     <div>
       <h1 className="text-2xl font-black text-[#0F766E] mb-1">Everything else</h1>
       {kids && <p className="text-sm text-gray-500 mb-3">Kids mode is on — showing the child-friendly parts. Change it in Settings.</p>}
-      {!kids && <div className="mt-3"><SponsorSlot /></div>}
       <input
         value={q}
         onChange={(e) => setQ(e.target.value.slice(0, 40))}

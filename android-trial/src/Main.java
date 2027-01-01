@@ -102,8 +102,16 @@ public final class Main extends Activity {
         text(top,"DEEN COMPANION",12,0xffffd888,true).setLetterSpacing(.14f);
         text(top,title,28,WHITE,true);
     }
+    boolean unified;
+    LinearLayout bar;
+    Button back;
+    void updateNavigation(){
+        bar.setVisibility(unified ? View.GONE : View.VISIBLE);
+        back.setVisibility(unified && active!=0 ? View.VISIBLE : View.GONE);
+    }
     void select(int index){
         active=index;
+        updateNavigation();
         for(int i=0;i<4;i++){
             screens[i].setVisibility(i==index?View.VISIBLE:View.GONE);
             tabs[i].setSelected(i==index);
@@ -116,7 +124,7 @@ public final class Main extends Activity {
         String action=intent.getAction();
         if("alarms".equals(action)){select(1);return;}
         for(Routine r:Routine.values())if(r.key().equals(action)){
-            if("donate".equals(r.path))select(3);
+            if(r==Routine.CHARITY)select(3);
             else {web.open(r.path);select(0);}
             return;
         }
@@ -156,9 +164,11 @@ public final class Main extends Activity {
             return i;
         });
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        LinearLayout bar=new LinearLayout(this);
+        bar=new LinearLayout(this);
         bar.setBackgroundColor(WHITE);bar.setPadding(dp(5),dp(5),dp(5),dp(5));
         root.addView(bar);
+        back=button(root,"←  Back to Deen",false,()->select(0));
+        back.setVisibility(View.GONE);
         String[] labels={"Deen","Alarms","Reminders","Giving"};
         for(int i=0;i<4;i++){
             final int id=i;
@@ -175,7 +185,7 @@ public final class Main extends Activity {
         LinearLayout top=(LinearLayout)column.getChildAt(0);
         state=text(top,"",17,WHITE,true);state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         text(top,"On this phone  •  "+ZoneId.systemDefault().getId(),14,0xffd0ece5,false);
-        button(top,"Stop sound or cancel test",false,()->{
+        button(top,"Stop adhan",false,()->{
             stopService(new Intent(this,Player.class));Alarm.schedule(this,Alarm.TEST,0);
             p.edit().remove("testAt").apply();updateCountdown();message("Sound and test stopped.");
         });
@@ -191,7 +201,17 @@ public final class Main extends Activity {
         exact=button(access,"Allow alarms and reminders",true,()->{
             if(Build.VERSION.SDK_INT>=31)startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
         });
-        button(access,"Test adhan in 30 seconds",false,()->{
+        LinearLayout testOptions=new LinearLayout(this);
+        testOptions.setOrientation(LinearLayout.VERTICAL);
+        testOptions.setVisibility(View.GONE);
+        Button testing=button(access,"Alarm test settings",false,()->{});
+        testing.setOnClickListener(v->{
+            boolean open=testOptions.getVisibility()!=View.VISIBLE;
+            testOptions.setVisibility(open?View.VISIBLE:View.GONE);
+            testing.setText(open?"Hide alarm test settings":"Alarm test settings");
+        });
+        access.addView(testOptions);
+        button(testOptions,"Test adhan in 30 seconds",false,()->{
             if(!ready())return;
             saveAudio();
             try{
@@ -280,7 +300,7 @@ public final class Main extends Activity {
     void addGiving(){
         LinearLayout box=panel(WHITE);
         note(box,"Payments open outside Deen. Check the recipient, amount, currency and frequency before confirming.");
-        button(box,"Open giving journal",false,()->{web.open("donate");select(0);});
+        button(box,"Open giving journal",false,()->{web.open("donate#journal");select(0);});
         try(java.io.InputStream in=getAssets().open("giving.json")){
             org.json.JSONObject data=new org.json.JSONObject(new java.util.Scanner(in,"UTF-8").useDelimiter("\\A").next());
             org.json.JSONArray gifts=data.getJSONArray("gifts");
@@ -358,6 +378,7 @@ public final class Main extends Activity {
             public void onTextChanged(CharSequence s,int start,int before,int count){}
         });
         for(Routine r:Routine.values()){
+            if(r==Routine.SPONSOR && !p.getBoolean(r.key(),false))continue;
             LinearLayout row=new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setTag(r);

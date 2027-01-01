@@ -36,7 +36,7 @@ for (const [name, engine, options] of [
       await page.getByRole('button', { name: /Count SubhanAllah, 1 of 33/ }).waitFor()
     })
     await check('Prayer and More tabs after reload', async () => {
-      for (const [path, heading] of [['/prayer', 'Prayer Times'], ['/more', 'Everything else']]) {
+      for (const [path, heading] of [['/prayer', 'Prayer Times'], ['/more', 'Explore Deen']]) {
         await page.locator(`nav[aria-label=Main] a[href="${path}"]:visible`).tap()
         await page.waitForURL(base + path)
         await page.getByRole('heading', { name: heading, exact: true }).waitFor()

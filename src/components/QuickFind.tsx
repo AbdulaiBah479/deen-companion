@@ -35,7 +35,7 @@ export default function QuickFind() {
         className="min-w-[44px] min-h-[44px] rounded-lg text-xl text-gray-600 hover:bg-gray-100 flex items-center justify-center"
         data-testid="quickfind-open"
       >
-        🔍
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       </button>
       {open && (
         <Panel

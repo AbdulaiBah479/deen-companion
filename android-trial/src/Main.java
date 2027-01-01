@@ -110,10 +110,12 @@ public final class Main extends Activity {
         back.setVisibility(unified && active!=0 ? View.VISIBLE : View.GONE);
     }
     void select(int index){
+        if(index==2 && screens[2]==null){page(2,"Feature reminders");addRoutines();}
+        if(index==3 && screens[3]==null){page(3,"Giving");addGiving();}
         active=index;
         updateNavigation();
         for(int i=0;i<4;i++){
-            screens[i].setVisibility(i==index?View.VISIBLE:View.GONE);
+            if(screens[i]!=null)screens[i].setVisibility(i==index?View.VISIBLE:View.GONE);
             tabs[i].setSelected(i==index);
             tabs[i].setBackground(bg(i==index?TEAL:WHITE,14));
             tabs[i].setTextColor(i==index?WHITE:INK);
@@ -276,8 +278,6 @@ public final class Main extends Activity {
             }catch(Exception e){message("Credits unavailable.");}
         });
         if(p.contains("lat"))preview();
-        page(2,"Feature reminders");addRoutines();
-        page(3,"Giving");addGiving();
         if(bundle==null)route(getIntent());
         else {
             web.started=web.browser.restoreState(bundle)!=null;

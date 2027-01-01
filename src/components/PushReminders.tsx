@@ -204,7 +204,7 @@ export default function PushReminders({ place, method }: { place: Place; method:
       </label>
       {saved.on && status.schedulerOk === false && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2" role="status" data-testid="scheduler-warning">
-          Reminders from the server are not running right now, so they may not arrive while the app is closed. Keep the app open for the adhan.
+          Background reminders are temporarily unavailable. Keep the app open for the adhan.
         </p>
       )}
       <p className="text-xs text-gray-500 mt-1">Background reminders use your device notification sound. Keep Deen visible for the full adhan. After travelling, open Prayer and check your location and time zone.</p>

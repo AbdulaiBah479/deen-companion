@@ -15,18 +15,6 @@ import { LOCAL_MODELS, detectWebGPU, isModelCached, loadLocalModel, removeModel,
 import { isSyncKey } from '@/lib/sync-core'
 import { deleteMyAccount, signOut, supabaseConfigured, useSyncStatus } from '@/lib/sync'
 
-const CREDITS: [string, string, string][] = [
-  ['Quran text, translations, tafsir, tajweed, word-by-word', 'Quran.Foundation (api.quran.com)', 'https://quran.foundation'],
-  ['Quran recitation audio', 'EveryAyah.com', 'https://everyayah.com'],
-  ['Prayer times, Hijri date, 99 Names', 'AlAdhan API', 'https://aladhan.com'],
-  ['Hadith collections', 'fawazahmed0/hadith-api (GitHub)', 'https://github.com/fawazahmed0/hadith-api'],
-  ['Duas & adhkar', 'fitrahive/dua-dhikr (GitHub)', 'https://github.com/fitrahive/dua-dhikr'],
-  ['Mosque map data', '© OpenStreetMap contributors (ODbL)', 'https://www.openstreetmap.org/copyright'],
-  ['Gold & silver prices', 'gold-api.com', 'https://gold-api.com'],
-  ['Currency rates', 'ExchangeRate-API (open access)', 'https://www.exchangerate-api.com'],
-  ['Spaced repetition', 'ts-fsrs / FSRS algorithm', 'https://github.com/open-spaced-repetition/ts-fsrs'],
-]
-
 export default function SettingsPage() {
   const [kids, setKids] = useStored<boolean>('deen:kids', false)
   const sync = useSyncStatus()
@@ -61,12 +49,14 @@ export default function SettingsPage() {
   const [dl, setDl] = useState<{ tier: LocalTier; pct: number; text: string } | null>(null)
   const [aiMsg, setAiMsg] = useState('')
 
+  const [advanced, setAdvanced] = useState(false)
   useEffect(() => {
+    if (!advanced) return
     detectWebGPU().then(async (g) => {
       setGpu(g)
       if (g.ok) setCached({ fast: await isModelCached('fast', g.f16), balanced: await isModelCached('balanced', g.f16) })
     })
-  }, [])
+  }, [advanced])
 
   async function download(tier: LocalTier) {
     if (!gpu?.ok) return
@@ -189,14 +179,14 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <details className={section}>
+      <details className={section} onToggle={event => { if (event.currentTarget.open) setAdvanced(true) }}>
         <summary className="font-bold cursor-pointer py-2">Advanced settings</summary>
         <h2 className="font-bold mt-3 mb-1">On-device AI</h2>
         <p className="text-sm text-gray-500 mb-3">
-          Run an open-source AI model inside your browser. It has no usage limit and your questions never leave your device. It needs a one-time download and a recent browser with WebGPU; smaller models are less capable than cloud AI.
+          Download a model to answer questions on this device. Check your available space and use Wi-Fi for the download.
         </p>
         {!gpu && <p className="text-sm text-gray-500">Checking your device…</p>}
-        {gpu && !gpu.ok && <p className="text-sm text-amber-700">Not available here: {gpu.reason}</p>}
+        {gpu && !gpu.ok && <p className="text-sm text-amber-700">Not available here. You can still use the online companion.</p>}
         {gpu?.ok && (
           <div className="space-y-3">
             {(Object.keys(LOCAL_MODELS) as LocalTier[]).map((tier) => (
@@ -220,7 +210,7 @@ export default function SettingsPage() {
             {localTier !== 'off' && <button onClick={() => setLocalTier('off')} className="text-sm text-gray-600 underline">Turn off on-device AI (use cloud AI)</button>}
             {dl && (
               <div role="status" className="text-sm">
-                <p className="mb-1">{dl.text}</p>
+                <p className="mb-1">Downloading… {dl.pct}%</p>
                 <div className="h-2 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-purple-600" style={{ width: `${dl.pct}%` }} /></div>
               </div>
             )}
@@ -259,7 +249,7 @@ export default function SettingsPage() {
           <div className="text-sm text-gray-700 space-y-2">
             <p>
               Signed in as <b>{sync.email}</b> ·{' '}
-              {sync.state === 'syncing' ? 'syncing…' : sync.state === 'error' ? <span className="text-red-600">sync problem: {sync.message}</span> : 'synced ✓'}
+              {sync.state === 'syncing' ? 'syncing…' : sync.state === 'error' ? <span className="text-red-600">Sync paused. Check your connection.</span> : 'synced ✓'}
             </p>
             <div className="flex flex-wrap gap-2">
               <button onClick={() => signOut().catch(() => setDeleteNote('Could not sign out. Check your connection and try again.'))} className="px-3 py-1 rounded-lg border border-gray-300">
@@ -296,8 +286,8 @@ export default function SettingsPage() {
       </section>
 
       <section className={section}>
-        <h2 className="font-bold mb-2">Your data</h2>
-        <p className="text-sm text-gray-500 mb-3">Everything lives on your device unless you sign in. Back it up or move it to another device.</p>
+        <h2 className="font-bold mb-2">Backup &amp; Restore</h2>
+        <p className="text-sm text-gray-500 mb-3">Save a private copy of your progress or restore it on this device. Alarm settings and location stay on this phone.</p>
         <div className="flex flex-wrap gap-2">
           <button onClick={exportData} className="px-3 py-2 rounded-lg border border-[#0F766E] text-[#0F766E] text-sm font-semibold">
             Export backup
@@ -320,22 +310,19 @@ export default function SettingsPage() {
         {msg && <p className="text-sm text-[#0F766E] mt-3">{msg}</p>}
       </section>
 
-      <section className={section}>
-        <h2 className="font-bold mb-2">Sources &amp; credits</h2>
-        <ul className="text-sm space-y-1">
-          {CREDITS.map(([what, who, href]) => (
-            <li key={who}>
-              {what} —{' '}
-              <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#0F766E] font-semibold">
-                {who}
-              </a>
-            </li>
+      <section id="about" className={section + ' scroll-mt-24'}>
+        <h2 className="font-bold text-lg text-[#0F766E]">About Deen Companion</h2>
+        <p className="mt-1 text-sm text-gray-600">Your daily Islamic companion</p>
+        <p className="mt-3 text-sm">Developed by Abdulai Bah</p>
+        <p className="text-sm text-gray-600">Made with love for the Ummah.</p>
+        <nav aria-label="Help and legal" className="mt-4 divide-y divide-gray-200 text-sm font-semibold">
+          {[['/report','Help & Feedback'],['/legal/privacy','Privacy'],['/legal/terms','Terms of use'],['/legal/credits','Acknowledgements & licences']].map(([href, label]) => (
+            <Link key={href} href={href} prefetch={false} className="flex items-center justify-between py-3.5 text-[#0F766E]">
+              {label}<span aria-hidden="true">→</span>
+            </Link>
           ))}
-        </ul>
-        <p className="text-xs text-gray-500 mt-3">
-          Translations are by human translators and are not the Quran itself. AI answers can be wrong — verify with trusted
-          scholars.
-        </p>
+        </nav>
+        <p className="mt-2 text-xs text-gray-500">Version 0.3.7 · © 2027 Deen Companion</p>
       </section>
     </div>
   )

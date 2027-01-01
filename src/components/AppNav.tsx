@@ -3,14 +3,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ReminderBell } from '@/components/DeviceTools'
+import ToolIcon from './ToolIcon'
 import QuickFind from '@/components/QuickFind'
 
 const LINKS = [
-  { href: '/dashboard', label: 'Home', icon: '🏠' },
-  { href: '/quran', label: 'Quran', icon: '📖' },
-  { href: '/prayer', label: 'Prayer', icon: '🕌' },
-  { href: '/learn', label: 'Learn', icon: '🎓' },
-  { href: '/more', label: 'More', icon: '✨' },
+  { href: '/dashboard', label: 'Home' },
+  { href: '/quran', label: 'Quran' },
+  { href: '/prayer', label: 'Prayer' },
+  { href: '/learn', label: 'Learn' },
+  { href: '/more', label: 'More' },
 ]
 
 export default function AppNav() {
@@ -23,8 +24,8 @@ export default function AppNav() {
   return (
     <>
       <header data-deen-navigation="unified" className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <Link href="/dashboard" className="font-black text-base sm:text-lg flex items-center gap-1">
-          <span>☪</span>
+        <Link href="/dashboard" prefetch={false} className="font-black text-base sm:text-lg flex items-center gap-1">
+          <span aria-hidden="true" className="text-gold">☪</span>
           <span className="text-[#0F766E]">Deen</span>
           <span className="text-gold">Companion</span>
         </Link>
@@ -39,7 +40,7 @@ export default function AppNav() {
                 isActive(l.href) ? 'bg-[#0F766E] text-white' : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
-              {l.icon} {l.label}
+              {l.label}
             </Link>
           ))}
         </nav>
@@ -54,11 +55,11 @@ export default function AppNav() {
             key={l.href}
             href={l.href}
             aria-current={isActive(l.href) ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center min-h-[56px] py-2 text-[11px] font-semibold ${
+            className={`flex flex-col items-center justify-center min-h-[62px] py-1 gap-0.5 text-xs active:scale-95 font-semibold ${
               isActive(l.href) ? 'text-[#0F766E]' : 'text-gray-500'
             }`}
           >
-            <span className="text-xl">{l.icon}</span>
+            <span className={`rounded-full px-4 py-1 ${isActive(l.href) ? 'bg-[#E0F2EB] text-[#075E54]' : ''}`}><ToolIcon href={l.href} /></span>
             {l.label}
           </Link>
         ))}

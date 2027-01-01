@@ -178,7 +178,7 @@ export default function HomePage() {
           Helping Muslims worldwide strengthen their connection with Allah.
         </p>
         <p className="text-xs text-gray-300">
-          © 2026 Abdulai Bah. All rights reserved. Deen Companion is proprietary software. Free for all Muslims · No ads · No data selling
+          © 2027 Deen Companion. Free for all Muslims · No ads · No data selling
         </p>
       </footer>
     </main>

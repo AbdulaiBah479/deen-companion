@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import CardModal from '@/components/CardModal'
+import dynamic from 'next/dynamic'
+import ToolIcon from '@/components/ToolIcon'
 import { useAudio } from '@/lib/audio'
 import { EMPTY_LEARN, levelOf, liveStreak, type LearnState } from '@/lib/learn'
 import { isRtl, useLang } from '@/lib/languages'
@@ -15,6 +16,8 @@ import type { CardInput } from '@/lib/share-card'
 
 type Times = { fajr: string; sunrise: string; dhuhr: string; asr: string; maghrib: string; isha: string; date: string; hijri: string }
 type Ayah = { verse_key: string; verse_number: number; surah: number; surahName: string; text_uthmani: string; translations: { text: string }[] }
+
+const CardModal = dynamic(() => import('@/components/CardModal'))
 
 const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const
 const clean = (t: string) => t.split(' ')[0]
@@ -43,25 +46,46 @@ export default function DashboardPage() {
   useEffect(() => {
     setToday(localDateKey())
     setNow(Date.now())
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
+    const tick = () => {
+      if (!document.hidden) {
+        setToday(localDateKey())
+        setNow(Date.now())
+      }
+    }
+    const t = setInterval(tick, 30_000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', tick)
+    }
   }, [])
 
-  // Hadith + ayah of the day (follow the chosen language)
+  // Reuse public daily readings briefly when switching tabs.
   useEffect(() => {
     if (!langReady || !today) return
-    let cancelled = false
-    fetch(`/api/hadith?date=${today}&lang=${lang}`)
-      .then((r) => r.json())
-      .then((d) => !cancelled && setHadith(d.hadith?.text ?? null))
-      .catch(() => !cancelled && setHadith(null))
-    fetch(`/api/ayah-of-day?date=${today}&lang=${lang}`)
-      .then((r) => r.json())
-      .then((d) => !cancelled && setAyah(d.verse ?? null))
-      .catch(() => !cancelled && setAyah(null))
-    return () => {
-      cancelled = true
+    const controller = new AbortController()
+    const load = async (route: string) => {
+      const url = `/api/${route}?date=${today}&lang=${lang}`
+      const key = 'daily-reading:' + route
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+        if (saved?.url === url && Date.now() - saved.at < 300000) return saved.data
+      } catch { /* Storage is optional. */ }
+      const res = await fetch(url, { signal: controller.signal })
+      if (!res.ok) return null
+      const data = await res.json()
+      try {
+        sessionStorage.setItem(key, JSON.stringify({ url, at: Date.now(), data }))
+      } catch { /* The network result is still usable. */ }
+      return data
     }
+    load('hadith').catch(() => null).then(d => {
+      if (!controller.signal.aborted) setHadith(d?.hadith?.text ?? null)
+    })
+    load('ayah-of-day').catch(() => null).then(d => {
+      if (!controller.signal.aborted) setAyah(d?.verse ?? null)
+    })
+    return () => controller.abort()
   }, [lang, langReady, today])
 
   // Prayer times for the saved place
@@ -74,7 +98,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [place, placeReady, method])
+  }, [place, placeReady, method, today])
 
   const upcoming = useMemo(() => {
     if (!times || now === null) return null
@@ -94,7 +118,7 @@ export default function DashboardPage() {
   return (
     <div>
       {/* Hero: greeting + next prayer */}
-      <section className="rounded-3xl p-5 mb-4 text-white bg-gradient-to-br from-[#0F766E] via-[#0D6B5E] to-[#15803D] relative overflow-hidden">
+      <section className="rounded-3xl p-5 mb-4 text-white bg-gradient-to-br from-[#0F766E] via-[#0D6B5E] to-[#064E47] relative overflow-hidden shadow-sm">
         <div className="reel-pattern absolute inset-0 pointer-events-none" aria-hidden="true" />
         <div className="relative">
           <p className="text-lg opacity-90" dir="rtl" lang="ar">
@@ -117,18 +141,59 @@ export default function DashboardPage() {
             </Link>
           ) : (
             <Link href="/prayer" className="block bg-black/20 rounded-2xl px-4 py-3 text-sm">
-              🕌 Set your location for prayer times →
+              Set your location for prayer times →
             </Link>
           )}
         </div>
       </section>
+
+      {/* Progress row */}
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        {lastRead ? (
+          <Link prefetch={false} href={`/quran/${lastRead.surah}`} className="bg-[#0F766E] text-white rounded-2xl p-3">
+            <div className="text-[11px] opacity-95">Continue reading</div>
+            <div className="font-bold">Surah {lastRead.surah}</div>
+          </Link>
+        ) : (
+          <Link href="/quran" className="bg-[#0F766E] text-white rounded-2xl p-3">
+            <div className="text-[11px] opacity-95">Start reading</div>
+            <div className="font-bold">The Quran</div>
+          </Link>
+        )}
+        <Link href="/prayer" className="bg-white border border-gray-200 rounded-2xl p-3">
+          <div className="text-[11px] text-gray-500">Prayers today</div>
+          <div className="font-bold text-[#0F766E]">{doneToday} / 5</div>
+        </Link>
+        <Link href="/learn" className="bg-white border border-gray-200 rounded-2xl p-3">
+          <div className="text-[11px] text-gray-500">Streak · Lv {lv.level}</div>
+          <div className="font-bold text-gold">{streak} day{streak === 1 ? '' : 's'}</div>
+        </Link>
+      </div>
+
+      <nav aria-label="Shortcuts" className="grid grid-cols-4 gap-2 mb-4" data-testid="shortcuts">
+        {[
+          ['/quran', 'Quran'],
+          ['/prayer', 'Prayer Times'],
+          ['/qibla', 'Qibla'],
+          ['/duas', 'Duas'],
+          ['/dhikr', 'Dhikr'],
+          kids ? ['/names', '99 Names'] : ['/hadith', 'Hadith'],
+          ['/learn', 'Learn'],
+          ['/more', 'More'],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} prefetch={false} className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-white border border-gray-200 p-1 min-h-[82px] active:scale-95 text-center text-xs font-semibold text-gray-700 hover:border-[#0F766E]">
+            <span className="text-[#0F766E]"><ToolIcon href={href} size={25} /></span>
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Ayah of the day */}
       {ayah && (
         <section className="bg-white border border-gray-200 rounded-2xl p-5 mb-4" aria-label="Ayah of the day">
           <div className="flex items-center justify-between mb-2">
             <div className="text-xs font-bold text-gold uppercase tracking-wide">Ayah of the day</div>
-            <Link href={`/quran/${ayah.surah}#v${ayah.verse_number}`} className="text-xs font-bold text-[#0F766E]">
+            <Link prefetch={false} href={`/quran/${ayah.surah}#v${ayah.verse_number}`} className="text-xs font-bold text-[#0F766E]">
               {ayah.surahName} {ayah.verse_key}
             </Link>
           </div>
@@ -148,59 +213,19 @@ export default function DashboardPage() {
               }
               className="text-[#0F766E]"
             >
-              🖼 Share
+              Share
             </button>
 
           </div>
         </section>
       )}
 
-      {/* Progress row */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        {lastRead ? (
-          <Link href={`/quran/${lastRead.surah}`} className="bg-[#0F766E] text-white rounded-2xl p-3">
-            <div className="text-[11px] opacity-95">Continue reading</div>
-            <div className="font-bold">Surah {lastRead.surah}</div>
-          </Link>
-        ) : (
-          <Link href="/quran" className="bg-[#0F766E] text-white rounded-2xl p-3">
-            <div className="text-[11px] opacity-95">Start reading</div>
-            <div className="font-bold">The Quran</div>
-          </Link>
-        )}
-        <Link href="/prayer" className="bg-white border border-gray-200 rounded-2xl p-3">
-          <div className="text-[11px] text-gray-500">Prayers today</div>
-          <div className="font-bold text-[#0F766E]">{doneToday} / 5</div>
-        </Link>
-        <Link href="/learn" className="bg-white border border-gray-200 rounded-2xl p-3">
-          <div className="text-[11px] text-gray-500">🔥 Streak · Lv {lv.level}</div>
-          <div className="font-bold text-gold">{streak} day{streak === 1 ? '' : 's'}</div>
-        </Link>
-      </div>
-
-      <nav aria-label="Shortcuts" className="grid grid-cols-4 gap-2 mb-4" data-testid="shortcuts">
-        {[
-          ['/quran', '📖', 'Quran'],
-          ['/prayer', '🕌', 'Prayer Times'],
-          ['/qibla', '🧭', 'Qibla'],
-          ['/duas', '🤲', 'Duas'],
-          ['/dhikr', '📿', 'Dhikr'],
-          kids ? ['/names', '✨', '99 Names'] : ['/hadith', '📚', 'Hadith'],
-          ['/learn', '🎓', 'Learn'],
-          ['/more', '➕', 'More'],
-        ].map(([href, icon, label]) => (
-          <Link key={href} href={href} className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white border border-gray-200 p-2 min-h-[80px] text-center text-xs font-semibold text-gray-700 hover:border-[#0F766E]">
-            <span className="text-2xl" aria-hidden="true">{icon}</span>
-            {label}
-          </Link>
-        ))}
-      </nav>
 
       {hadith && (
         <section className="bg-white border border-gray-200 rounded-2xl p-5 mb-2">
           <div className="text-xs font-bold text-gold uppercase tracking-wide mb-2">Hadith of the day</div>
           <p className="text-gray-800 leading-relaxed line-clamp-6">{hadith}</p>
-          <Link href="/hadith" className="text-sm font-semibold text-[#0F766E] mt-2 inline-block">
+          <Link prefetch={false} href="/hadith" className="text-sm font-semibold text-[#0F766E] mt-2 inline-block">
             Read more →
           </Link>
         </section>

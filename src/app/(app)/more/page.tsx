@@ -74,7 +74,7 @@ export default function MorePage() {
   ].filter((sec) => sec.tiles.length)
   return (
     <div>
-      <h1 className="text-2xl font-black text-[#0F766E] mb-1">Everything else</h1>
+      <h1 className="text-2xl font-black text-[#0F766E] mb-1">Explore Deen</h1>
       {kids && <p className="text-sm text-gray-500 mb-3">Kids mode is on — showing the child-friendly parts. Change it in Settings.</p>}
       <input
         value={q}
@@ -93,7 +93,7 @@ export default function MorePage() {
           <h2 className="font-bold text-gray-700 mb-2">{sec.title}</h2>
           <div className="grid grid-cols-2 gap-3">
             {sec.tiles.map((t) => (
-              <Link key={t.href} href={t.href} className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-[#0F766E] active:scale-[0.98] transition-all min-h-[96px]" data-testid="more-tile">
+              <Link key={t.href} href={t.href} prefetch={false} className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-[#0F766E] active:scale-[0.98] transition-all min-h-[96px]" data-testid="more-tile">
                 <div className="text-3xl mb-2" aria-hidden="true">{t.icon}</div>
                 <div className="font-bold">{t.title}</div>
                 <div className="text-xs text-gray-500">{t.desc}</div>
@@ -103,14 +103,14 @@ export default function MorePage() {
         </section>
       ))}
       <nav aria-label="About" className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-gray-500">
-        <Link href="/legal/privacy" className="underline py-2">
+        <Link prefetch={false} href="/legal/privacy" className="underline py-2">
           Privacy
         </Link>
-        <Link href="/legal/terms" className="underline py-2">
+        <Link prefetch={false} href="/legal/terms" className="underline py-2">
           Terms
         </Link>
-        <Link href="/legal/credits" className="underline py-2">
-          Sources &amp; credits
+        <Link prefetch={false} href="/legal/credits" className="underline py-2">
+          Acknowledgements
         </Link>
       </nav>
     </div>

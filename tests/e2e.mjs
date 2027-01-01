@@ -332,7 +332,7 @@ await goto('/dashboard'); t('dashboard: kids greeting', /friend/.test(await text
 await ev('localStorage.setItem("deen:kids","false")')
 await goto('/settings'); await clickText('Export backup'); await sleep(300)
 t('settings: export reports item count', /Exported \d+ items/.test(await text()))
-t('settings: credits list sources', /api\.quran\.com/.test(await text()) && /OpenStreetMap/.test(await text()))
+t('settings: About links to credits without listing providers', /About Deen Companion/.test(await text()) && !/api\.quran\.com|GitHub|WebGPU/.test(await text()) && await ev('!!document.querySelector("a[href=\\"/legal/credits\\"]")'))
 
 // ---------- NEW: sync plumbing (storage events) ----------
 await goto('/dhikr'); await click('button[data-testid="dhikr-counter"]'); await sleep(300)

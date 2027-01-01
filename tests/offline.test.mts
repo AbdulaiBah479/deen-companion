@@ -38,7 +38,10 @@ runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'
   URL, Response, setTimeout: () => {},
   self: { location: { origin }, addEventListener(name: string, fn: typeof navigate) { if (name === 'fetch') navigate = fn } },
   caches: { open: async () => ({ match: async () => new Response('saved') }) },
-  fetch: async () => new Response('live', { status }),
+  fetch: async () => {
+    if (!status) throw Error('Offline')
+    return new Response('live', { status })
+  },
 })
 function visit(path: string) {
   let result: Promise<Response> | undefined
@@ -51,7 +54,14 @@ function visit(path: string) {
 ok('temporary server failure uses saved page', await (await visit('/dhikr'))?.text() === 'saved')
 status = 404
 ok('removed page still returns 404', (await visit('/dhikr'))?.status === 404)
-ok('private URLs bypass worker', ['/api/where', '/api/admin/overview', '/api/push/status', '/admin', '/api/cron', '/api/report', '/api/ai', '/login?reset=1&code=test', '/signup', '/auth/callback', '/api/account/check-email'].every(path => !visit(path)))
+ok('private URLs bypass worker', ['/api/where', '/api/admin/overview', '/api/push/status', '/admin', '/api/cron', '/api/report', '/api/ai', '/login?reset=1&code=test', '/signup?code=test', '/auth/callback', '/api/account/check-email'].every(path => !visit(path)))
+status = 200
+ok('sign-in always fetches live content', await (await visit('/login'))?.text() === 'live')
+status = 0
+for (const path of ['/login', '/signup']) {
+  ok(path + ' redirects to offline help', (await visit(path))?.headers.get('location') === origin + '/offline')
+}
+ok('legacy giving link works without network', (await visit('/sponsor'))?.headers.get('location') === origin + '/donate#support-deen')
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)

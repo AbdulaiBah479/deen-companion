@@ -119,6 +119,18 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.origin !== self.location.origin) return // other CDN requests go straight to the network
+  if (req.mode === 'navigate' && !url.search) {
+    if (url.pathname === '/login' || url.pathname === '/signup') {
+      // Public entry points only. Never store an authentication response.
+      event.respondWith(fetch(req).catch(() => Response.redirect(url.origin + '/offline')))
+      return
+    }
+    if (url.pathname === '/sponsor') {
+      // Match the server redirect even when only the destination is cached.
+      event.respondWith(Promise.resolve(Response.redirect(url.origin + '/donate#support-deen')))
+      return
+    }
+  }
   if (url.pathname === '/api/client-error' || url.pathname === '/api/health' || PRIVATE(url.pathname)) return // never cache these
 
   if (isStatic(url)) {

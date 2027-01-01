@@ -101,19 +101,24 @@ export default function SettingsPage() {
         } catch {}
       }
     }
-    const blob = new Blob([JSON.stringify({ app: 'deen-companion', version: 1, data: out }, null, 2)], { type: 'application/json' })
+    const json = JSON.stringify({ app: 'deen-companion', version: 1, data: out }, null, 2)
+    if (!window.dispatchEvent(new CustomEvent('deen:backup', { detail: json, cancelable: true }))) {
+      setMsg('Choose where to save your backup. Android will confirm when it is saved.')
+      return
+    }
+    const blob = new Blob([json], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = 'deen-companion-backup.json'
     a.click()
     URL.revokeObjectURL(a.href)
-    setMsg(`Exported ${Object.keys(out).length} items.`)
+    setMsg(`Exported ${Object.keys(out).length} items. Check your downloads for the backup file.`)
   }
 
   async function importData(file: File) {
     try {
       const parsed = JSON.parse(await file.text())
-      if (parsed?.app !== 'deen-companion' || typeof parsed.data !== 'object') throw new Error('bad file')
+      if (parsed?.app !== 'deen-companion' || parsed.version !== 1 || !parsed.data || Array.isArray(parsed.data) || typeof parsed.data !== 'object') throw new Error('bad file')
       let n = 0
       for (const [k, v] of Object.entries(parsed.data as Record<string, unknown>)) {
         if (!isSyncKey(k)) continue

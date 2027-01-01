@@ -229,7 +229,8 @@ export default function PushReminders({ place, method }: { place: Place; method:
             </select>
           </label>
           <fieldset className="pt-1">
-            <legend className="text-xs font-semibold text-gray-600 mb-1">Also remind me (sunnah)</legend>
+            <legend className="text-xs font-semibold text-gray-600 mb-1">Other reminders</legend>
+            <p className="text-xs text-gray-600 mb-2">Select only the reminders you want. If you use Deen Alarms, avoid enabling the same reminder twice.</p>
             <div className="space-y-1">
               {EXTRAS.map((x) => (
                 <label key={x.id} className="flex items-center gap-2">

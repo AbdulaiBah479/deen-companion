@@ -1315,7 +1315,10 @@ t('reminders: the options (prayers, how early, test button) appear only after sw
 await click('[data-testid=push-reminders] input[type=checkbox]')
 await waitFor('!!document.querySelector("[data-testid=push-reminders] [role=status]") || document.querySelectorAll("[data-testid=push-reminders] select").length>0', 30000)
 const pushUi = await ev('document.querySelector("[data-testid=push-reminders]").innerText.replace(/\\s+/g," ")')
-t('reminders: switching on either works or explains what went wrong (never silently does nothing)', /Reminders are on|blocked|could not|Could not|failed|push service|Registration|Choose your location|not supported/i.test(pushUi), pushUi.slice(0, 220))
+const pushEnabled = await ev('!!document.querySelector("[data-testid=push-reminders] input[type=checkbox]:checked") && !!document.querySelector("[data-testid=push-reminders] select")')
+t('reminders: switching on either works or explains what went wrong (never silently does nothing)', pushEnabled
+  ? /Background reminders enabled/.test(pushUi)
+  : /blocked|could not|failed|push service|Registration|Choose your location|not supported/i.test(pushUi), pushUi.slice(-220))
 
 // The service worker side: a push message becomes a notification even though no page asked for it.
 let swReg = null

@@ -136,6 +136,9 @@ export function dueExtras(r: Pick<Reminder, 'lat' | 'lng' | 'tz' | 'method'> & {
     let detail = ''
     if (e === 'adhkar-morning') ok = hit(at(times.fajr, 30))
     else if (e === 'adhkar-evening') ok = hit(at(times.asr, 30))
+    else if (e === 'weekly-gift') ok = weekday === 5 && hit(at(times.dhuhr, 60))
+    else if (e === 'review-hifz') ok = hit(at(times.sunrise, 45))
+    else if (e === 'check-habits') ok = hit(at(times.isha, 15))
     else if (e === 'daily-ayah') {
       ok = hit(at(times.sunrise, 60))
       detail = dayIn(r.tz, now)
@@ -169,6 +172,12 @@ export function short(t: string, max = 170): string {
 
 export function extraMessage(e: ExtraKey, detail = '') {
   switch (e) {
+    case 'weekly-gift':
+      return { title: 'Friday giving', body: 'Review your giving or choose a cause.', url: '/donate', tag: 'deen-weekly-gift' }
+    case 'review-hifz':
+      return { title: 'Memorization review', body: 'Review the verses you are learning.', url: '/hifz', tag: 'deen-review-hifz' }
+    case 'check-habits':
+      return { title: 'Daily deeds', body: 'Take a moment to check in on your habits.', url: '/habits', tag: 'deen-check-habits' }
     case 'adhkar-morning':
       return { title: 'Morning adhkar 🌅', body: 'Begin the day remembering Allah.', url: '/duas', tag: 'sunnah-adhkar-morning' }
     case 'adhkar-evening':

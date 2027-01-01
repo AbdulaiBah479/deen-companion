@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import CharityGifts from '@/components/CharityGifts'
 import { useEffect, useMemo, useState } from 'react'
 import { localDateKey, useStored } from '@/lib/storage'
 
@@ -67,10 +68,16 @@ export default function DonatePage() {
         <blockquote className="text-sm text-gray-600 border-l-4 border-[#D4AF37] pl-3">“Charity does not decrease wealth.” — Sahih Muslim 2588</blockquote>
       </header>
 
-      <section className="rounded-2xl border border-[#D4AF37]/50 bg-amber-50/60 p-4" aria-label="Support the app" data-testid="donate-support">
+      <nav aria-label="Giving options" className="flex flex-wrap gap-3 text-sm font-semibold text-[#0F766E]">
+        <a className="underline py-2" href="#direct-gifts">Give to charity</a>
+        <a className="underline py-2" href="#support-deen">Support Deen</a>
+        <a className="underline py-2" href="#journal">Sadaqah journal</a>
+      </nav>
+      <CharityGifts />
+      <section id="support-deen" className="rounded-2xl border border-[#D4AF37]/50 bg-amber-50/60 p-4" aria-label="Support the app" data-testid="donate-support">
         <h2 className="font-bold">Help keep Deen Companion free</h2>
         <p className="text-sm text-gray-700 mt-1">
-          The app is free for everyone, with no ads in any worship screen. Hosting and other running costs are paid by voluntary sadaqah. Every contribution is listed in the public ledger.
+          Support for Deen helps cover hosting and running costs. Donations to the charities above go directly to those organizations.
         </p>
         <div className="mt-3 flex flex-col sm:flex-row gap-2">
           {donateUrl && (
@@ -85,16 +92,23 @@ export default function DonatePage() {
             Sponsor the app
           </Link>
         </div>
-        {!donateUrl && <p className="text-xs text-gray-600 mt-2">Online giving is not open yet. Check the support page soon, in shā’ Allāh.</p>}
+        {!donateUrl && process.env.NEXT_PUBLIC_CONTACT_EMAIL && (
+          <div className="mt-3 text-sm">
+            <a className="inline-block py-2 underline font-semibold text-[#0F766E] break-all" href={'mailto:' + process.env.NEXT_PUBLIC_CONTACT_EMAIL + '?subject=Supporting%20Deen%20Companion'}>
+              Email Deen about support · {process.env.NEXT_PUBLIC_CONTACT_EMAIL}
+            </a>
+            <p>Enquiries only. Please keep card and bank details out of email.</p>
+          </div>
+        )}
         <p className="text-xs text-gray-600 mt-2">
           This is sadaqah, not zakat. To give zakat, see <Link href="/zakat#causes" className="underline text-[#0F766E]">where your zakat can go</Link>. The app never sees your card or bank details.
         </p>
       </section>
 
-      <section aria-label="Sadaqah journal">
+      <section id="journal" aria-label="Sadaqah journal">
         <h2 className="text-lg font-bold text-[#0F766E] mb-2">Sadaqah journal</h2>
         <form onSubmit={add} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
-          <p className="text-sm text-gray-600">Keep a private record of your giving, saved on this device. Give through any charity or person you trust. This app does not handle money.</p>
+          <p className="text-sm text-gray-600">Record gifts you already made. Adding an entry never sends money. Entries can sync if you sign in.</p>
           <div className="flex gap-2">
             <input
               value={amount}

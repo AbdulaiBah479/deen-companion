@@ -46,7 +46,7 @@ const ITEMS = [
   { href: '/converter', icon: '🔁', title: 'Hijri date converter', desc: 'Hijri and Gregorian, both ways', kids: true },
   { href: '/ruqyah', icon: '🛡️', title: 'Ruqyah', desc: 'Protection & healing from the Quran and Sunnah', kids: false },
   { href: '/ramadan', icon: '🌙', title: 'Ramadan Tracker', desc: 'Fasting & Quran goals', kids: true },
-  { href: '/donate', icon: '💚', title: 'Sadaqah Journal', desc: 'Track your giving', kids: false },
+  { href: '/donate', icon: '💚', title: 'Donate & Sadaqah Journal', desc: 'Give to charity, support Deen or track gifts', kids: false },
   { href: '/support', icon: '🤝', title: 'Support the app', desc: 'Keep it free, and see where the money goes', kids: false },
   { href: '/report', icon: '⚑', title: 'Report a problem', desc: 'A mistake, a bug, or an idea', kids: false },
   { href: '/settings', icon: '⚙️', title: 'Settings', desc: 'Language, kids mode, backup', kids: true },

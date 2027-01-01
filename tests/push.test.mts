@@ -80,6 +80,8 @@ const hits = (extras: string[], day: number, month = 2) => {
   for (let m = 0; m < 24 * 60; m++) for (const d of dueExtras(xr(extras), new Date(Date.UTC(2026, month, day, 0, 0) - 3 * 3_600_000 + m * 60_000), 1)) names.push(d.extra)
   return names
 }
+ok('Friday giving is opt-in and Friday only', hits(['weekly-gift'], 20).length === 1 && hits(['weekly-gift'], 21).length === 0 && extraMessage('weekly-gift').url === '/donate')
+ok('daily practice reminders run once per selected feature', hits(['review-hifz', 'check-habits'], 20).sort().join() === 'check-habits,review-hifz')
 ok('extras are parsed, de-duplicated, and unknown ones dropped', parseReminder({ ...good, extras: ['kahf', 'kahf', 'nope', 7] })!.extras?.join() === 'kahf' && parseReminder(good)!.extras === undefined)
 ok('adhkar come once a day: morning after Fajr, evening after Asr', hits(['adhkar-morning'], 21).length === 1 && hits(['adhkar-evening'], 21).length === 1)
 ok('Surat al-Kahf is Friday only (20 Mar 2026 is a Friday)', hits(['kahf'], 20).length === 1 && hits(['kahf'], 21).length === 0 && hits(['kahf'], 19).length === 0)

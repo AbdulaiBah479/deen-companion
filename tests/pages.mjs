@@ -38,6 +38,18 @@ async function worker() {
       if (path === '/quran/1' && await page.getByTestId('location-prompt').count()) issues.push('location prompt interrupts reading')
       if (path === '/dashboard' && !await page.getByTestId('location-prompt').isVisible()) issues.push('missing location choice')
       if (path === '/dhikr' && !await page.getByRole('button', { name: /Count .+0 of 33/ }).count()) issues.push('missing accessible counter')
+      if (path === '/donate') {
+        const gifts = page.getByTestId('direct-gifts')
+        const actions = await gifts.locator('a[aria-label]').evaluateAll(links => links.map(a => [a.hostname, a.protocol, a.target, a.rel]))
+        if (actions.length !== 6 || actions.some(([,protocol,target,rel]) => protocol !== 'https:' || target !== '_blank' || !rel.includes('noreferrer'))) issues.push('charity links')
+        for (const domain of ['www.welbodipartnership.org','msf.org.uk','muslimhands.org.uk','www.wfp.org']) {
+          if (!actions.some(([host]) => host === domain)) issues.push('missing charity ' + domain)
+        }
+        if (actions.filter(([host]) => host === 'schoolsforsalone.salsalabs.org').length !== 2) issues.push('Sierra Leone gift options')
+        if (process.env.CHECK_SUPPORT_EMAIL && !await page.locator('#support-deen a[href^="mailto:"]').count()) issues.push('support contact')
+        await page.getByRole('link', { name: 'Sadaqah journal', exact: true }).click()
+        if (!page.url().endsWith('#journal')) issues.push('journal navigation')
+      }
       if (path === '/reels' && !await page.getByRole('button', { name: /Comments 0/ }).count()) issues.push('missing accessible comments count')
       await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
       issues.push(...await page.evaluate(async theme => {

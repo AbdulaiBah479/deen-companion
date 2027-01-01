@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { SA_KG, fidya, kaffarahFast, kaffarahOath, zakatAlFitr, type Result } from '@/lib/giving-calc'
 
 const CURRENCIES = ['USD', 'GBP', 'EUR', 'SLE', 'NGN', 'GHS', 'SAR', 'AED', 'PKR', 'INR', 'BDT', 'IDR', 'MYR', 'TRY', 'EGP', 'ZAR', 'KES']
@@ -38,6 +39,7 @@ export default function GivingPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-black text-[#0F766E]">Zakat al-Fitr, fidya &amp; kaffarah</h1>
+        <Link href="/donate" className="inline-block py-3 text-sm font-bold underline text-[#0F766E]">Browse charities and ways to give</Link>
         <p className="text-sm text-gray-600 mt-1">
           Each amount is the number of people to feed times what a meal or a measure of food costs where you live. Prices differ everywhere, so type your local price.
         </p>

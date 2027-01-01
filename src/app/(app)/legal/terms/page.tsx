@@ -1,13 +1,13 @@
 import Link from 'next/link'
 
 const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL
-const operator = process.env.NEXT_PUBLIC_OPERATOR_NAME || 'the operator of this app'
+const operator = process.env.NEXT_PUBLIC_OPERATOR_NAME || 'Abdulai Bah'
 
 export default function TermsPage() {
   return (
     <article className="space-y-4 text-gray-800 leading-relaxed">
       <h1 className="text-2xl font-black text-[#0F766E]">Terms of use</h1>
-      <p className="text-sm text-gray-500">Last updated: October 2026.</p>
+      <p className="text-sm text-gray-500">Updated January 2027.</p>
 
       <p>By using Deen Companion you agree to these simple terms. The app is provided by {operator}, free of charge.</p>
 
@@ -25,6 +25,13 @@ export default function TermsPage() {
         <li>Don’t use it to harass anyone or to spread hatred. Your Reels comments stay on your own device.</li>
         <li>Content from other sources keeps its own licence and credit — see <Link href="/legal/credits" className="underline text-[#0F766E]">sources &amp; credits</Link>.</li>
       </ul>
+
+      <h2 className="text-lg font-bold mt-6">Reminders and giving</h2>
+      <p>
+        Phone settings, battery restrictions and permissions can delay or silence reminders. Check the schedule after changing cities.
+        Donation links lead to independent charities or payment providers. Check the recipient, currency and recurrence before paying.
+        Contact the recipient directly about a payment or refund.
+      </p>
 
       <h2 className="text-lg font-bold mt-6">No warranty</h2>
       <p>

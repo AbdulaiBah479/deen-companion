@@ -1,13 +1,13 @@
 import Link from 'next/link'
 
 const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL
-const operator = process.env.NEXT_PUBLIC_OPERATOR_NAME || 'the operator of this app'
+const operator = process.env.NEXT_PUBLIC_OPERATOR_NAME || 'Abdulai Bah'
 
 export default function PrivacyPage() {
   return (
     <article className="prose-legal space-y-4 text-gray-800 leading-relaxed">
       <h1 className="text-2xl font-black text-[#0F766E]">Privacy</h1>
-      <p className="text-sm text-gray-500">Plain-language summary of how this app handles your information. Last updated: October 2026.</p>
+      <p className="text-sm text-gray-500">How Deen Companion handles your information. Updated January 2027.</p>
 
       <p>
         Deen Companion is run by {operator}. It has no advertising, no ad trackers and no analytics that follow you around. Most of what you do stays on your
@@ -17,8 +17,27 @@ export default function PrivacyPage() {
       <h2 className="text-lg font-bold mt-6">What stays on your device</h2>
       <p>
         Your settings, bookmarks, reading progress, habits, prayer log, quiz scores, streaks, comments on Reels, saved library topics and your chosen city or
-        detected position are kept in your browser’s storage on your device. Clearing your browser data removes them. If you never create an account, they never
-        leave your device.
+        detected position are kept in local storage. Clearing app or browser data removes that local copy. Some features send information to services described below.
+      </p>
+      <h2 className="text-lg font-bold mt-6">Android app and backups</h2>
+      <p>
+        The Android app loads the Deen website in a built-in browser with storage separate from Chrome. The Alarms and Reminders tabs
+        store your selections and prayer coordinates on the phone. Scheduled alerts can appear on your lock screen.
+        If you confirm “Use saved alarm city”, the website receives that city and its coordinates.
+      </p>
+      <p>
+        With permission, the website can use an approximate Android location from the last ten minutes.
+        You can revoke location, camera and microphone access in Android Settings under Apps, Deen Companion, Permissions.
+        You can also enter a city manually.
+      </p>
+      <p>
+        Settings exports a readable JSON file containing your saved progress and eligible preferences. Keep it private.
+        The file excludes the saved prayer location, native alarm schedule and Android permissions.
+        Importing a backup can replace existing progress. A file you save separately remains after you uninstall the app.
+      </p>
+      <p>
+        Giving links open external charity or payment sites. Their privacy policies apply when you visit them.
+        Deen does not collect your card details. The Support Deen email address is for enquiries.
       </p>
 
       <h2 className="text-lg font-bold mt-6">What is sent, and to whom</h2>

@@ -35,6 +35,7 @@ export default function PassageCard({ title, note, surah, from, to, loops = 1, f
       {note && <p className="text-sm text-gray-700 mt-1">{note}</p>}
       <div className="flex flex-wrap items-center gap-2 mt-3">
         <button
+          aria-label={`${playingThis && audio.playing ? 'Pause' : 'Listen to'} ${title}${loops > 1 ? ` · ${loops} times` : ''}`}
           onClick={() => (playingThis && audio.playing ? audio.toggle() : audio.playRange(surah, from, to, loops))}
           className="px-3 py-2 rounded-lg bg-[#0F766E] text-white text-sm font-semibold"
         >

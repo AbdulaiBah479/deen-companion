@@ -1,5 +1,18 @@
 # Deen Companion local launch review
 
+## 1 January 2027 Android beta
+
+**Private trial only.** See [the beta plan](BETA-PLAN.md) for release gates and test instructions. The December notes below describe the earlier browser-only trial.
+
+- On the Samsung A17, Android restored five exact prayer alarms and one daily reminder after restart and unlock without opening the app. The first check was too early. All six reappeared on a later check. This was observed on 0.3.3. Both subsequent updates preserved all six entries.
+- On 0.3.4 the four tabs opened. Eleven feature destinations showed the expected screen markers. Learn and Quiz needed a longer wait. This checks navigation only. On 0.3.5 Android reported target SDK 36 and Back returned from Alarms to the dashboard.
+- Local checks passed for 1,087 unit assertions, 138 mobile views, 73 browser and header checks, 14 simulated touch scenarios and 200 prayer-time comparisons. The production build, lint and dependency audit passed. The audit reflects the installed dependencies at the time of the run.
+- The full Edge run passed 539 of 542 checks. Updated the reminder success assertion and added accessible passage names to Listen buttons. The affected groups then passed all 67 checks with zero JavaScript errors. The verse-repeat exercise stalled once during that rerun and passed on retry. The revised offline-cache assertion, local API and security tests passed. Sixteen targeted views passed after the rebuild.
+- The updated Settings page passed export, excluded-data, malformed-version, restore and simulated Android handoff checks in a disposable local profile. The online Android app loads the hosted website. Verify the matching Settings page and native picker together before release.
+- Bundletool validated the unsigned bundle. The APK uses the private trial certificate. No Play release signing or production deployment was performed.
+
+## Historical web review
+
 22 December 2026 · Windows · Node 24.20.0 · base commit `632039b` plus local changes
 
 **Ready for a private device trial. Public launch remains unverified.** The production build ran locally. The integration tests used mock services. No deployment or live account changes were made.

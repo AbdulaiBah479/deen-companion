@@ -1,0 +1,60 @@
+[
+  {
+    "title": "Schools for Salone",
+    "category": "Sierra Leone · Education",
+    "detail": "Support schools and learning in Sierra Leone. The charity uses Salsa for its donation forms.",
+    "source": "https://schoolsforsalone.org/",
+    "actions": [
+      {
+        "label": "Give once",
+        "url": "https://schoolsforsalone.salsalabs.org/donate/index.html"
+      },
+      {
+        "label": "Give monthly",
+        "url": "https://schoolsforsalone.salsalabs.org/recurringdonationtogeneralfund/index.html"
+      }
+    ]
+  },
+  {
+    "title": "Welbodi Partnership",
+    "category": "Sierra Leone · Maternal and child health",
+    "detail": "Help women and children access health care. Follow Welbodi’s JustGiving link to choose a single or regular donation.",
+    "source": "https://www.welbodipartnership.org/",
+    "actions": [
+      { "label": "See JustGiving options", "url": "https://www.welbodipartnership.org/contribution/donate/" }
+    ]
+  },
+  {
+    "title": "Doctors Without Borders UK",
+    "category": "International · Emergency medical care",
+    "detail": "Support emergency medical teams. MSF UK lists card and PayPal options. Check availability for your country and currency.",
+    "source": "https://msf.org.uk/",
+    "actions": [
+      { "label": "Give by card or PayPal", "url": "https://msf.org.uk/secure/donate" }
+    ]
+  },
+  {
+    "title": "World Food Programme",
+    "category": "International · Food relief",
+    "detail": "Support food assistance for people facing hunger. Review the gift frequency before confirming.",
+    "source": "https://www.wfp.org/",
+    "actions": [
+      {
+        "label": "Choose a gift",
+        "url": "https://www.wfp.org/support-us/stories/donate"
+      }
+    ]
+  },
+  {
+    "title": "Muslim Hands UK",
+    "category": "International · Zakat",
+    "detail": "Review the charity’s Zakat Fund and distribution policy before giving.",
+    "source": "https://muslimhands.org.uk/giving/zakat-and-islamic-giving/zakat",
+    "actions": [
+      {
+        "label": "Give zakat",
+        "url": "https://muslimhands.org.uk/donate/zakat-islamic-giving/zakat-fund"
+      }
+    ]
+  }
+]
